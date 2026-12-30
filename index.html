@@ -592,9 +592,12 @@
       let hapticOn = readKey("so_haptic", "1") === "1";
       let tiltOn = readKey("so_tilt", "0") === "1";
       let tiltEdge = readKey("so_tilt_edge", "bounce"); // bounce | vanish
-      let gx = 0, gy = 0; // gravity vector from deviceorientation
+      let gx = 0, gy = 0; // gravity vector
+      let baseBeta = null, baseGamma = null;
       let tiltBound = false;
       let tiltGotData = false;
+      let lastTiltSource = "";
+      let lastRawX = 0, lastRawY = 0;
 
       const stage = document.getElementById("stage");
       const propWrap = document.getElementById("propWrap");
@@ -842,29 +845,52 @@
         tiltEdgeBtn.classList.toggle("active", tiltEdge === "vanish");
         if (!tiltOn) {
           tiltStatus.textContent = "센서 상태: 꺼짐";
-        } else if (typeof window.DeviceOrientationEvent === "undefined") {
-          tiltStatus.textContent = "센서 상태: 현재 환경 미지원 (단독 웹주소 권장)";
+        } else if (typeof window.DeviceOrientationEvent === "undefined" && typeof window.DeviceMotionEvent === "undefined") {
+          tiltStatus.textContent = "센서 상태: 현재 환경 미지원 (크롬 단독 주소 필요)";
         } else if (tiltGotData) {
-          tiltStatus.textContent = "센서 상태: 정상 작동 중 ✓";
+          tiltStatus.textContent = `작동 중 ✓ (${lastTiltSource}) X:${lastRawX.toFixed(1)} Y:${lastRawY.toFixed(1)}`;
         } else {
-          tiltStatus.textContent = "센서 상태: 신호 대기 중 (폰을 살짝 기울여 보세요)";
+          tiltStatus.textContent = "센서 신호 대기 중… 폰을 20° 이상 기울여 보세요";
+        }
+      }
+
+      function applyTiltVector(rx, ry, source) {
+        tiltGotData = true;
+        lastTiltSource = source;
+        lastRawX = rx;
+        lastRawY = ry;
+        const dead = 2.5;
+        const fx = Math.abs(rx) < dead ? 0 : rx;
+        const fy = Math.abs(ry) < dead ? 0 : ry;
+        gx = Math.max(-35, Math.min(35, fx)) * 0.055;
+        gy = Math.max(-35, Math.min(35, fy)) * 0.055;
+        if (secretModal.classList.contains("open")) {
+          tiltStatus.textContent = `작동 중 ✓ (${source}) X:${rx.toFixed(1)} Y:${ry.toFixed(1)}`;
         }
       }
 
       function onDeviceOrientation(e) {
         if (!tiltOn) return;
-        const gamma = e.gamma; // left-right tilt (-90..90)
-        const beta = e.beta;   // front-back tilt (-180..180)
+        const gamma = e.gamma;
+        const beta = e.beta;
         if (gamma === null && beta === null) return;
-        tiltGotData = true;
-        const dead = 3;
-        const rawX = Math.abs(gamma || 0) < dead ? 0 : (gamma || 0);
-        const rawY = Math.abs(beta || 0) < dead ? 0 : (beta || 0);
-        gx = Math.max(-35, Math.min(35, rawX)) * 0.042;
-        gy = Math.max(-35, Math.min(35, rawY)) * 0.042;
-        if (secretModal.classList.contains("open")) {
-          tiltStatus.textContent = "센서 상태: 정상 작동 중 ✓";
+        const g = gamma || 0;
+        const b = beta || 0;
+        if (baseGamma === null || baseBeta === null) {
+          baseGamma = g;
+          baseBeta = b;
         }
+        applyTiltVector(g - baseGamma, b - baseBeta, "방향");
+      }
+
+      function onDeviceMotion(e) {
+        if (!tiltOn || lastTiltSource === "방향") return;
+        const acc = e.accelerationIncludingGravity;
+        if (!acc || (acc.x === null && acc.y === null)) return;
+        // Convert m/s^2 gravity into approx tilt degrees
+        const rx = -(acc.x || 0) * 5.0;
+        const ry = (acc.y || 0) * 5.0;
+        applyTiltVector(rx, ry, "가속도");
       }
 
       async function enableTiltSensor() {
@@ -875,19 +901,32 @@
             if (res !== "granted") {
               tiltOn = false;
               writeKey("so_tilt", "0");
-              tiltStatus.textContent = "센서 권한이 거부되었어요";
+              tiltStatus.textContent = "센서 권한이 거부되었어요 (브라우저 설정 확인)";
               syncSettingsUI();
               return;
             }
           }
-          if (!tiltBound && typeof window.DeviceOrientationEvent !== "undefined") {
-            window.addEventListener("deviceorientation", onDeviceOrientation, true);
+          if (typeof window.DeviceMotionEvent !== "undefined" &&
+              typeof window.DeviceMotionEvent.requestPermission === "function") {
+            try { await window.DeviceMotionEvent.requestPermission(); } catch {}
+          }
+          baseBeta = null;
+          baseGamma = null;
+          tiltGotData = false;
+          lastTiltSource = "";
+          if (!tiltBound) {
+            if (typeof window.DeviceOrientationEvent !== "undefined") {
+              window.addEventListener("deviceorientation", onDeviceOrientation, true);
+            }
+            if (typeof window.DeviceMotionEvent !== "undefined") {
+              window.addEventListener("devicemotion", onDeviceMotion, true);
+            }
             tiltBound = true;
           }
           tiltOn = true;
           writeKey("so_tilt", "1");
         } catch {
-          tiltStatus.textContent = "센서 연결 실패 (단독 웹주소 권장)";
+          tiltStatus.textContent = "센서 연결 실패 (크롬 단독 주소 권장)";
         }
         syncSettingsUI();
       }
@@ -1167,6 +1206,9 @@
       if (tiltOn && typeof window.DeviceOrientationEvent !== "undefined" &&
           typeof window.DeviceOrientationEvent.requestPermission !== "function") {
         window.addEventListener("deviceorientation", onDeviceOrientation, true);
+        if (typeof window.DeviceMotionEvent !== "undefined") {
+          window.addEventListener("devicemotion", onDeviceMotion, true);
+        }
         tiltBound = true;
       }
 

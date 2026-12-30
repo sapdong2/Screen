@@ -57,14 +57,13 @@
         radial-gradient(circle at 50% 45%, #232c28 0%, #101613 65%, #070a08 100%);
     }
 
-    /* Invisible long-press zone at top center for Secret Settings */
+    /* Invisible long-press zone across top band for Secret Settings */
     .secret-hotspot {
       position: fixed;
       top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 190px;
-      height: max(84px, calc(env(safe-area-inset-top) + 64px));
+      left: 0;
+      right: 0;
+      height: max(120px, calc(env(safe-area-inset-top) + 96px));
       z-index: 30;
     }
 
@@ -445,7 +444,7 @@
     <div class="prop-wrap" id="propWrap">
       <div id="propHost"></div>
     </div>
-    <div class="tiny-tip" id="tinyTip">상단 가운데 0.8초 길게 눌러 설정 · 밀어서 꺼내기</div>
+    <div class="tiny-tip" id="tinyTip">빈 화면 3번 톡톡톡 or 위쪽 0.5초 길게 → 설정</div>
   </div>
 
   <!-- Secret Settings Drawer -->
@@ -536,7 +535,7 @@
 
       <div class="sheet-note">
         <strong>공연 팁</strong><br />
-        • <b>상단 가운데 0.8초 길게 누르기</b> → 이 설정 창 열기<br />
+        • <b>빈 화면 3번 톡톡톡</b> 또는 <b>위쪽 영역 0.5초 길게</b> → 이 설정 창 열기<br />
         • 동전·카드를 <b>화면 끝으로 쓱 밀거나 튕기면</b> 손바닥으로 꺼내는 것처럼 사라져요!<br />
         • <b>카드 모드</b>에선 카드를 가볍게 <b>두 번 톡톡</b> 누르면 앞↔뒷면(라이더 백)이 뒤집혀요!
       </div>
@@ -1049,9 +1048,30 @@
       }
       requestAnimationFrame(animate);
 
+      function openSecretSettings() {
+        syncSettingsUI();
+        secretModal.classList.add("open");
+        buzz(25);
+      }
+
+      // Triple-tap anywhere on empty screen or hotspot to open settings reliably
+      let tapTimes = [];
+      function registerSecretTap() {
+        const now = Date.now();
+        tapTimes.push(now);
+        tapTimes = tapTimes.filter((t) => now - t < 650);
+        if (tapTimes.length >= 3) {
+          tapTimes = [];
+          openSecretSettings();
+          return true;
+        }
+        return false;
+      }
+
       stage.addEventListener("pointerdown", (e) => {
         if (e.target !== stage) return;
         hideTip();
+        if (registerSecretTap()) return;
         const now = Date.now();
         if (vanished && retMode === "tap" && now - lastTapEmpty < 320) {
           resetProp();
@@ -1063,19 +1083,30 @@
         }
       });
 
+      // Forgiving 0.5s long-press across entire top band
       let lpTimer = null;
-      secretHotspot.addEventListener("pointerdown", () => {
+      let lpStartX = 0, lpStartY = 0;
+      const startLp = (e) => {
+        if (e.target === secretHotspot && registerSecretTap()) return;
         if (lpTimer) clearTimeout(lpTimer);
+        lpStartX = e.clientX || 0;
+        lpStartY = e.clientY || 0;
         lpTimer = setTimeout(() => {
           lpTimer = null;
-          syncSettingsUI();
-          secretModal.classList.add("open");
-          buzz(25);
-        }, 800);
-      });
+          openSecretSettings();
+        }, 500);
+      };
+      const moveLp = (e) => {
+        if (!lpTimer) return;
+        if (Math.hypot((e.clientX || 0) - lpStartX, (e.clientY || 0) - lpStartY) > 22) {
+          clearTimeout(lpTimer);
+          lpTimer = null;
+        }
+      };
       const cancelLp = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
+      secretHotspot.addEventListener("pointerdown", startLp);
+      secretHotspot.addEventListener("pointermove", moveLp);
       secretHotspot.addEventListener("pointerup", cancelLp);
-      secretHotspot.addEventListener("pointerleave", cancelLp);
       secretHotspot.addEventListener("pointercancel", cancelLp);
 
       closeModalBtn.addEventListener("click", () => secretModal.classList.remove("open"));

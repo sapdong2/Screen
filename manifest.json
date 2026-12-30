@@ -1,9 +1,9 @@
 {
-  "id": "/screen/app",
+  "id": "/Screen/app",
   "name": "스크린",
   "short_name": "스크린",
-  "start_url": "/screen/",
-  "scope": "/screen/",
+  "start_url": "/Screen/",
+  "scope": "/Screen/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#000000",

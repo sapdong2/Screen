@@ -1234,14 +1234,45 @@
         secretModal.classList.remove("open");
       });
 
-      if (tiltOn && typeof window.DeviceOrientationEvent !== "undefined" &&
-          typeof window.DeviceOrientationEvent.requestPermission !== "function") {
-        window.addEventListener("deviceorientation", onDeviceOrientation, true);
-        if (typeof window.DeviceMotionEvent !== "undefined") {
-          window.addEventListener("devicemotion", onDeviceMotion, true);
-        }
-        tiltBound = true;
+      // Auto-reattach / auto-zero tilt on load, first user gesture, and foreground return
+      function rearmTiltIfNeeded() {
+        if (!tiltOn) return;
+        baseBeta = null;
+        baseGamma = null;
+        tiltGotData = false;
+        lastTiltSource = "";
+        enableTiltSensor();
       }
+
+      if (tiltOn) {
+        if (typeof window.DeviceOrientationEvent !== "undefined" &&
+            typeof window.DeviceOrientationEvent.requestPermission !== "function") {
+          window.addEventListener("deviceorientation", onDeviceOrientation, true);
+          if (typeof window.DeviceMotionEvent !== "undefined") {
+            window.addEventListener("devicemotion", onDeviceMotion, true);
+          }
+          tiltBound = true;
+        }
+        // Fallback: on iOS or browsers requiring a gesture, bind on first tap anywhere
+        const onFirstGesture = () => {
+          if (tiltOn && (!tiltBound || !tiltGotData)) {
+            enableTiltSensor();
+          }
+          document.removeEventListener("pointerdown", onFirstGesture, true);
+        };
+        document.addEventListener("pointerdown", onFirstGesture, true);
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && tiltOn) {
+          rearmTiltIfNeeded();
+        }
+      });
+      window.addEventListener("pageshow", () => {
+        if (tiltOn) {
+          rearmTiltIfNeeded();
+        }
+      });
 
       applyBackground();
       renderProp();

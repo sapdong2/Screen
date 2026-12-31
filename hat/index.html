@@ -44,220 +44,203 @@
       z-index: 1;
     }
 
-    /* Fallback studio felt surface if camera not granted yet */
+    /* Demo fallback showing real red Bicycle card back when camera is off/blocked */
     .cam-fallback {
       position: absolute;
       inset: 0;
       z-index: 0;
-      background: radial-gradient(circle at 50% 44%, #1e2736 0%, #0d1016 70%, #050608 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 12px;
-      padding: 24px;
-      text-align: center;
-    }
-
-    .cam-fallback-hint {
-      position: absolute;
-      top: calc(env(safe-area-inset-top) + 64px);
-      font-size: 12.5px;
-      color: rgba(255, 255, 255, 0.72);
-      background: rgba(0, 0, 0, 0.48);
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      z-index: 5;
-      backdrop-filter: blur(6px);
-    }
-
-    .cam-enable-btn {
-      margin-top: 220px;
-      padding: 11px 18px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      background: rgba(255, 255, 255, 0.14);
-      color: #fff;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    /* Subtle viewfinder frame when idle (very clean, like Galaxy Camera focus guide) */
-    .focus-guide {
-      position: absolute;
-      left: 50%;
-      top: 46%;
-      width: min(62vw, 240px);
-      aspect-ratio: 2.5 / 3.5;
-      transform: translate(-50%, -50%);
-      border-radius: 16px;
-      border: 1.5px dashed rgba(255, 255, 255, 0.26);
-      z-index: 4;
-      pointer-events: none;
-      transition: opacity 0.35s ease;
-    }
-
-    .focus-guide.hidden { opacity: 0; }
-
-    /* CARTOON MAGIC STAGE OVERLAY */
-    .magic-stage {
-      position: absolute;
-      left: 50%;
-      top: 46%;
-      width: min(82vw, 330px);
-      height: min(105vw, 420px);
-      transform: translate(-50%, -50%);
-      z-index: 10;
-      pointer-events: none;
+      background: radial-gradient(circle at 50% 45%, #2b2f38 0%, #111318 70%, #06070a 100%);
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    /* Card back outline that gets drawn in cartoon ink */
-    .cartoon-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      overflow: visible;
-      filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.45));
-    }
-
-    /* Ink drawing stroke helper */
-    .draw-path {
-      fill: none;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      stroke-dasharray: 1200;
-      stroke-dashoffset: 1200;
-    }
-
-    .magic-stage.play .draw-frame {
-      animation: drawInk 0.55s ease-out forwards;
-    }
-
-    .magic-stage.play .draw-hat-body {
-      animation: drawInk 0.75s 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards,
-                 fillHatBody 0.35s 0.95s ease-out forwards;
-    }
-
-    .magic-stage.play .draw-hat-brim {
-      animation: drawInk 0.55s 0.58s ease-out forwards,
-                 fillHatBrim 0.3s 1.0s ease-out forwards;
-    }
-
-    .magic-stage.play .draw-hat-ribbon {
-      animation: drawInk 0.45s 0.78s ease-out forwards,
-                 fillRibbon 0.25s 1.05s ease-out forwards;
-    }
-
-    .magic-stage.play .draw-wand {
-      animation: drawInk 0.4s 0.9s ease-out forwards;
-      transform-origin: 245px 150px;
-    }
-
-    .magic-stage.play .wand-group {
-      animation: wandWave 0.65s 1.15s ease-in-out forwards;
-      transform-origin: 265px 175px;
-    }
-
-    .magic-stage.play .hat-bounce {
-      animation: hatPop 0.55s 1.68s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-      transform-origin: 165px 255px;
-    }
-
-    .hat-group { opacity: 0; }
-    .magic-stage.play .hat-group {
-      opacity: 1;
-      transition: opacity 0.1s 0.28s;
-    }
-
-    .frame-group { opacity: 0; }
-    .magic-stage.play .frame-group {
-      opacity: 1;
-      transition: opacity 0.08s;
-    }
-
-    /* Smoke / Puff clouds */
-    .puff {
-      opacity: 0;
-      transform: scale(0.2);
-      transform-box: fill-box;
-      transform-origin: center;
-    }
-
-    .magic-stage.play .puff-1 { animation: puffBurst 0.75s 1.66s ease-out forwards; }
-    .magic-stage.play .puff-2 { animation: puffBurst 0.75s 1.72s ease-out forwards; }
-    .magic-stage.play .puff-3 { animation: puffBurst 0.8s 1.76s ease-out forwards; }
-
-    /* Twinkling sparkles */
-    .star {
-      opacity: 0;
-      transform: scale(0.2);
-      transform-box: fill-box;
-      transform-origin: center;
-    }
-
-    .magic-stage.play .star-1 { animation: starPop 0.8s 1.25s ease-out forwards; }
-    .magic-stage.play .star-2 { animation: starPop 0.8s 1.4s ease-out forwards; }
-    .magic-stage.play .star-3 { animation: starPop 0.9s 1.78s ease-out forwards; }
-    .magic-stage.play .star-4 { animation: starPop 0.9s 1.88s ease-out forwards; }
-    .magic-stage.play .star-5 { animation: starPop 0.85s 1.98s ease-out forwards; }
-
-    /* Emerging Chosen Card inside Hat! */
-    .card-clip-slot {
-      position: absolute;
-      left: 50%;
-      top: 10px;
-      width: 220px;
-      height: 256px;
-      transform: translateX(-50%);
-      overflow: hidden;
-      pointer-events: none;
-      z-index: 12;
-      /* Bottom edge sits cleanly inside the hat rim opening! */
-    }
-
-    .chosen-card {
-      position: absolute;
-      left: 50%;
-      bottom: -240px;
-      width: calc(148px * var(--card-scale, 1));
+    .demo-card-back {
+      position: relative;
+      width: calc(min(64vw, 250px) * var(--frame-scale, 1));
       aspect-ratio: 520 / 728;
-      transform: translateX(-50%) rotate(-3deg) scale(0.86);
-      border-radius: 10px;
-      background: #fff;
-      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.52);
+      border-radius: 14px;
       overflow: hidden;
-      opacity: 0;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      transform: translateY(var(--frame-offset-y, 0px));
     }
 
-    .magic-stage.play .chosen-card {
-      animation: riseFromHat 0.92s 1.78s cubic-bezier(0.22, 1.22, 0.36, 1) forwards,
-                 floatCard 2.6s 2.75s ease-in-out infinite;
-    }
-
-    .chosen-card img {
+    .demo-card-back img {
       width: 100%;
       height: 100%;
       display: block;
       object-fit: cover;
     }
 
-    /* Authentic Bicycle Pip Card for A-10 non-photo cards */
+    .cam-enable-btn {
+      position: absolute;
+      top: calc(env(safe-area-inset-top) + 64px);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(0, 0, 0, 0.62);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      z-index: 18;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Subtle viewfinder guide aligned to real card back inner border */
+    .focus-guide {
+      position: absolute;
+      left: 50%;
+      top: 47%;
+      width: calc(min(64vw, 250px) * var(--frame-scale, 1));
+      aspect-ratio: 520 / 728;
+      transform: translate(-50%, calc(-50% + var(--frame-offset-y, 0px)));
+      border-radius: 14px;
+      border: 1.5px dashed rgba(255, 255, 255, 0.28);
+      z-index: 5;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .focus-guide.hidden { opacity: 0; }
+
+    /* SHARPIE MARKER STAGE (sits right inside the card back!) */
+    .marker-stage {
+      position: absolute;
+      left: 50%;
+      top: 47%;
+      width: calc(min(64vw, 250px) * var(--frame-scale, 1));
+      aspect-ratio: 520 / 728;
+      transform: translate(-50%, calc(-50% + var(--frame-offset-y, 0px)));
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .marker-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* Hand-drawn black sharpie ink strokes */
+    .ink {
+      fill: none;
+      stroke: #111111;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 1600;
+      stroke-dashoffset: 1600;
+    }
+
+    .ink.white-mode { stroke: #ffffff; }
+
+    .ink-fill {
+      fill: #111111;
+      stroke: #111111;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+    }
+
+    .ink-fill.white-mode {
+      fill: #ffffff;
+      stroke: #ffffff;
+    }
+
+    /* STAGE 1: Outer stage frame + scalloped curtains + tassels (0.0s ~ 1.3s) */
+    .marker-stage.play .s-frame { animation: drawInk 0.55s 0.00s ease-out forwards; }
+    .marker-stage.play .s-curtain-top { animation: drawInk 0.65s 0.35s ease-out forwards; }
+    .marker-stage.play .s-fringe { animation: drawInk 0.55s 0.72s ease-out forwards; }
+    .marker-stage.play .s-curtain-side { animation: drawInk 0.70s 0.90s ease-out forwards; }
+
+    /* STAGE 2: Stick-figure magician drawn inside the stage (1.3s ~ 2.1s) */
+    .marker-stage.play .s-head { animation: drawInk 0.35s 1.30s ease-out forwards; }
+    .marker-stage.play .s-face { animation: drawInk 0.28s 1.55s ease-out forwards; }
+    .marker-stage.play .s-body { animation: drawInk 0.38s 1.62s ease-out forwards; }
+    .marker-stage.play .s-legs { animation: drawInk 0.35s 1.78s ease-out forwards; }
+    .marker-stage.play .s-feet { animation: fadeIn 0.20s 1.98s ease-out forwards; }
+    .marker-stage.play .s-hat-draw { animation: fadeIn 0.25s 2.02s ease-out forwards; }
+
+    /* STAGE 3: Magician waves & lifts his hat, turns it upside down! (2.3s ~ 3.4s) */
+    .hat-actor {
+      transform-box: fill-box;
+      transform-origin: 50% 80%;
+    }
+    .marker-stage.play .hat-actor {
+      animation: liftAndFlipHat 1.05s 2.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .arm-right-actor {
+      transform-box: view-box;
+      transform-origin: 260px 525px;
+    }
+    .marker-stage.play .arm-right-actor {
+      animation: waveArm 0.9s 2.25s ease-in-out forwards;
+    }
+
+    /* Sparks around the hat */
+    .spark {
+      opacity: 0;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .marker-stage.play .spark-1 { animation: sparkPop 0.65s 2.85s ease-out forwards; }
+    .marker-stage.play .spark-2 { animation: sparkPop 0.65s 2.95s ease-out forwards; }
+    .marker-stage.play .spark-3 { animation: sparkPop 0.65s 3.05s ease-out forwards; }
+
+    /* STAGE 4: Spectator's EXACT card pops right out of the magician's hat! (3.0s ~ ) */
+    .hat-card-slot {
+      position: absolute;
+      left: 50%;
+      top: 10%;
+      width: 78%;
+      height: 62%;
+      transform: translateX(-50%);
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .reveal-card {
+      position: absolute;
+      left: 50%;
+      bottom: -260px;
+      width: calc(66% * var(--card-scale, 1));
+      aspect-ratio: 520 / 728;
+      transform: translateX(-50%) scale(0.72) rotate(-6deg);
+      border-radius: 9px;
+      background: #fff;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52);
+      overflow: hidden;
+      opacity: 0;
+    }
+
+    .marker-stage.play .reveal-card {
+      animation: cardPopOut 0.88s 3.00s cubic-bezier(0.22, 1.25, 0.36, 1) forwards,
+                 cardFloat 2.4s 3.92s ease-in-out infinite;
+    }
+
+    .reveal-card img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    /* Authentic Bicycle Pip Card */
     .pip-card {
       position: relative;
       width: 100%;
       height: 100%;
-      background: linear-gradient(145deg, #ffffff 0%, #f4f3ee 100%);
-      border-radius: 10px;
-      border: 2px solid #e5e3dc;
+      background: linear-gradient(145deg, #ffffff 0%, #f3f2ed 100%);
+      border-radius: 9px;
+      border: 1.5px solid #e2dfd8;
       font-family: Georgia, "Times New Roman", serif;
     }
-
     .pip-card.red { color: #c9182b; }
     .pip-card.black { color: #16161a; }
 
@@ -266,85 +249,63 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      line-height: 0.95;
+      line-height: 0.92;
       font-weight: 700;
     }
+    .corner.tl { top: 6px; left: 6px; }
+    .corner.br { bottom: 6px; right: 6px; transform: rotate(180deg); }
+    .corner .rk { font-size: 16px; letter-spacing: -1px; }
+    .corner .st { font-size: 12px; }
 
-    .corner.tl { top: 7px; left: 7px; }
-    .corner.br { bottom: 7px; right: 7px; transform: rotate(180deg); }
-    .corner .rk { font-size: 18px; letter-spacing: -1px; }
-    .corner .st { font-size: 14px; }
-
-    .pip-layer {
-      position: absolute;
-      inset: 22px 26px;
-    }
-
+    .pip-layer { position: absolute; inset: 20px 22px; }
     .pip {
       position: absolute;
       transform: translate(-50%, -50%);
-      font-size: 22px;
+      font-size: 18px;
       line-height: 1;
     }
-
     .pip.flip { transform: translate(-50%, -50%) rotate(180deg); }
-    .pip.ace-big { font-size: 56px; }
+    .pip.ace-big { font-size: 46px; }
 
-    @keyframes drawInk {
-      to { stroke-dashoffset: 0; }
-    }
-    @keyframes fillHatBody {
-      from { fill: rgba(20, 20, 28, 0); }
-      to { fill: rgba(24, 24, 34, 0.95); }
-    }
-    @keyframes fillHatBrim {
-      from { fill: rgba(20, 20, 28, 0); }
-      to { fill: rgba(18, 18, 26, 0.98); }
-    }
-    @keyframes fillRibbon {
-      from { fill: rgba(229, 43, 58, 0); }
-      to { fill: rgba(229, 43, 58, 0.96); }
-    }
-    @keyframes wandWave {
+    @keyframes drawInk { to { stroke-dashoffset: 0; } }
+    @keyframes fadeIn { to { opacity: 1; } }
+
+    @keyframes waveArm {
       0% { transform: rotate(0deg); }
-      28% { transform: rotate(-22deg); }
-      55% { transform: rotate(16deg); }
-      80% { transform: rotate(-10deg); }
-      100% { transform: rotate(0deg); opacity: 0; }
+      35% { transform: rotate(-28deg); }
+      70% { transform: rotate(10deg); }
+      100% { transform: rotate(-16deg); }
     }
-    @keyframes hatPop {
-      0% { transform: scaleY(1) scaleX(1); }
-      35% { transform: scaleY(0.84) scaleX(1.12); }
-      72% { transform: scaleY(1.06) scaleX(0.97); }
-      100% { transform: scaleY(1) scaleX(1); }
+
+    @keyframes liftAndFlipHat {
+      0% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+      35% { transform: translate(6px, -68px) rotate(-18deg) scale(1.22); }
+      75% { transform: translate(2px, -42px) rotate(172deg) scale(1.38); }
+      100% { transform: translate(0px, -36px) rotate(180deg) scale(1.38); }
     }
-    @keyframes puffBurst {
-      0% { opacity: 0; transform: scale(0.25) translateY(0); }
-      25% { opacity: 0.92; transform: scale(1.12) translateY(-10px); }
-      100% { opacity: 0; transform: scale(1.65) translateY(-34px); }
+
+    @keyframes sparkPop {
+      0% { opacity: 0; transform: scale(0.3); }
+      35% { opacity: 1; transform: scale(1.2); }
+      100% { opacity: 0; transform: scale(0.45); }
     }
-    @keyframes starPop {
-      0% { opacity: 0; transform: scale(0.2) rotate(0deg); }
-      30% { opacity: 1; transform: scale(1.22) rotate(22deg); }
-      100% { opacity: 0; transform: scale(0.5) rotate(65deg); }
+
+    @keyframes cardPopOut {
+      0% { opacity: 0; bottom: -160px; transform: translateX(-50%) scale(0.55) rotate(-10deg); }
+      25% { opacity: 1; }
+      72% { opacity: 1; bottom: 48px; transform: translateX(-50%) scale(1.04) rotate(3deg); }
+      100% { opacity: 1; bottom: 38px; transform: translateX(-50%) scale(1) rotate(-2deg); }
     }
-    @keyframes riseFromHat {
-      0% { opacity: 0; bottom: -210px; transform: translateX(-50%) rotate(-12deg) scale(0.76); }
-      22% { opacity: 1; }
-      75% { opacity: 1; bottom: 28px; transform: translateX(-50%) rotate(4deg) scale(1.02); }
-      100% { opacity: 1; bottom: 18px; transform: translateX(-50%) rotate(-2deg) scale(1); }
-    }
-    @keyframes floatCard {
-      0%, 100% { transform: translateX(-50%) rotate(-2deg) translateY(0); }
-      50% { transform: translateX(-50%) rotate(2.5deg) translateY(-6px); }
+
+    @keyframes cardFloat {
+      0%, 100% { transform: translateX(-50%) scale(1) rotate(-2deg) translateY(0); }
+      50% { transform: translateX(-50%) scale(1) rotate(2deg) translateY(-6px); }
     }
 
     /* SAMSUNG CAMERA HUD */
     .top-hud {
       position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
+      top: 0; left: 0; right: 0;
       padding: calc(env(safe-area-inset-top) + 12px) 22px 14px;
       display: flex;
       align-items: center;
@@ -354,23 +315,17 @@
     }
 
     .hud-icon {
-      width: 34px;
-      height: 34px;
-      border: none;
-      background: none;
-      color: rgba(255, 255, 255, 0.9);
+      width: 34px; height: 34px;
+      border: none; background: none;
+      color: rgba(255, 255, 255, 0.92);
       font-size: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: flex; align-items: center; justify-content: center;
       cursor: pointer;
     }
 
     .bottom-hud {
       position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
+      bottom: 0; left: 0; right: 0;
       padding: 14px 24px calc(env(safe-area-inset-bottom) + 24px);
       display: flex;
       flex-direction: column;
@@ -387,11 +342,7 @@
       font-weight: 600;
       color: rgba(255, 255, 255, 0.65);
     }
-
-    .cam-modes .active {
-      color: #ffd60a;
-      font-weight: 800;
-    }
+    .cam-modes .active { color: #ffd60a; font-weight: 800; }
 
     .shutter-row {
       width: 100%;
@@ -402,42 +353,26 @@
     }
 
     .thumb-slot {
-      width: 46px;
-      height: 46px;
+      width: 46px; height: 46px;
       border-radius: 50%;
       border: 1.5px solid rgba(255, 255, 255, 0.45);
       background: rgba(255, 255, 255, 0.14);
-      overflow: hidden;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: flex; align-items: center; justify-content: center;
       font-size: 18px;
+      cursor: pointer;
     }
 
     .shutter-btn {
-      width: 72px;
-      height: 72px;
+      width: 72px; height: 72px;
       border-radius: 50%;
       border: 4px solid rgba(255, 255, 255, 0.92);
       background: rgba(255, 255, 255, 0.2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: flex; align-items: center; justify-content: center;
       cursor: pointer;
-      transition: transform 0.1s;
     }
-
     .shutter-btn:active { transform: scale(0.92); }
+    .shutter-inner { width: 56px; height: 56px; border-radius: 50%; background: #fff; }
 
-    .shutter-inner {
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      background: #fff;
-    }
-
-    /* Tap hit surface */
     .tap-stage-area {
       position: absolute;
       inset: 70px 0 150px 0;
@@ -455,7 +390,6 @@
       justify-content: center;
       z-index: 100;
     }
-
     .modal-backdrop.open { display: flex; }
 
     .sheet {
@@ -475,77 +409,33 @@
       justify-content: space-between;
       margin-bottom: 14px;
     }
-
     .sheet-title { font-size: 18px; font-weight: 800; }
-
     .sheet-close {
       background: rgba(255, 255, 255, 0.14);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 7px 13px;
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
+      color: #fff; border: none; border-radius: 10px;
+      padding: 7px 13px; font-size: 13.5px; font-weight: 700; cursor: pointer;
     }
 
-    .sec { margin-bottom: 15px; }
-    .sec-label {
-      display: block;
-      font-size: 12.5px;
-      color: #a4a4b2;
-      margin-bottom: 7px;
-      font-weight: 600;
-    }
-
-    .seg {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 7px;
-    }
-
+    .sec { margin-bottom: 14px; }
+    .sec-label { display: block; font-size: 12.5px; color: #a4a4b2; margin-bottom: 6px; font-weight: 600; }
+    .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
     .seg.two { grid-template-columns: 1fr 1fr; }
-    .seg.three { grid-template-columns: 1fr 1fr 1fr; }
-
     .seg button {
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: rgba(255, 255, 255, 0.06);
-      color: #e8e8f0;
-      border-radius: 11px;
-      padding: 10px 6px;
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
+      color: #e8e8f0; border-radius: 11px;
+      padding: 10px 6px; font-size: 13.5px; font-weight: 700; cursor: pointer;
     }
+    .seg button.active { background: #ff9f0a; color: #111; border-color: #ff9f0a; }
 
-    .seg button.active {
-      background: #ff9f0a;
-      color: #111;
-      border-color: #ff9f0a;
-    }
-
-    .rank-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 6px;
-    }
-
+    .rank-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
     .rank-grid button {
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: rgba(255, 255, 255, 0.06);
-      color: #f4f4f8;
-      border-radius: 9px;
-      padding: 9px 0;
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
+      color: #f4f4f8; border-radius: 9px;
+      padding: 9px 0; font-size: 13.5px; font-weight: 700; cursor: pointer;
     }
-
-    .rank-grid button.active {
-      background: #ff9f0a;
-      color: #111;
-      border-color: #ff9f0a;
-    }
+    .rank-grid button.active { background: #ff9f0a; color: #111; border-color: #ff9f0a; }
 
     .slider { width: 100%; accent-color: #ff9f0a; }
 
@@ -561,81 +451,135 @@
       margin-top: 6px;
       cursor: pointer;
     }
-
-    .tip-box {
-      background: rgba(255, 159, 10, 0.1);
-      border: 1px solid rgba(255, 159, 10, 0.28);
-      border-radius: 12px;
-      padding: 11px 12px;
-      font-size: 12.5px;
-      line-height: 1.6;
-      color: #ffdca6;
-      margin-top: 10px;
-    }
   </style>
 </head>
 <body>
   <div class="app">
     <div class="cam-fallback" id="camFallback">
-      <div class="cam-fallback-hint" id="camHint">후면 카메라를 허용하면 실제 카드 뒷면 위에 그려져요</div>
-      <button class="cam-enable-btn" id="enableCamBtn">📷 후면 카메라 켜기</button>
+      <div class="demo-card-back">
+        <img src="../back-red.png" alt="Bicycle Red Back" />
+      </div>
     </div>
+    <button class="cam-enable-btn" id="enableCamBtn" style="display:none;">📷 후면 카메라 켜기</button>
     <video id="camVideo" autoplay playsinline muted></video>
 
     <div class="focus-guide" id="focusGuide"></div>
 
-    <!-- CARTOON MAGIC STAGE -->
-    <div class="magic-stage" id="magicStage">
-      <div class="card-clip-slot">
-        <div class="chosen-card" id="chosenCard"></div>
+    <!-- EXACT MARKER STAGE OVERLAY (Drawn right inside the Bicycle card back!) -->
+    <div class="marker-stage" id="markerStage">
+      <div class="hat-card-slot">
+        <div class="reveal-card" id="revealCard"></div>
       </div>
 
-      <svg class="cartoon-svg" viewBox="0 0 330 420" aria-hidden="true">
-        <!-- 1. Hand-drawn card outline around real card back -->
-        <g class="frame-group">
-          <rect class="draw-path draw-frame" id="inkFrame" x="45" y="18" width="240" height="336" rx="22" stroke="#ffffff" stroke-width="4.5" />
+      <!-- Sharpie black marker stage curtain + smiling stick-figure magician! -->
+      <svg class="marker-svg" viewBox="0 0 520 728" aria-hidden="true">
+        <!-- 1. Outer rectangular stage border drawn inside white card rim -->
+        <path class="ink s-frame" stroke-width="11"
+          d="M 52 94 L 468 94 L 468 618 M 52 94 L 52 618" />
+
+        <!-- 2. Top scalloped theater curtains (matches user photo!) -->
+        <g class="ink s-curtain-top" stroke-width="10">
+          <!-- Left swag -->
+          <path d="M 54 118 Q 108 188 168 134" />
+          <path d="M 62 152 Q 112 204 162 156" />
+          <!-- Center swag -->
+          <path d="M 168 100 Q 260 226 352 100" />
+          <path d="M 184 128 Q 260 202 336 128" />
+          <path d="M 212 126 Q 260 176 308 126" />
+          <!-- Right swag -->
+          <path d="M 352 134 Q 412 188 466 118" />
+          <path d="M 358 156 Q 408 204 458 152" />
         </g>
 
-        <!-- 2. Cartoon Top Hat -->
-        <g class="hat-group hat-bounce">
-          <!-- Back brim shadow -->
-          <ellipse class="draw-path draw-hat-brim" id="inkBrim" cx="165" cy="264" rx="112" ry="26" stroke="#ffffff" stroke-width="4.5" />
-          <!-- Hat cylinder body -->
-          <path class="draw-path draw-hat-body" id="inkBody" d="M 96 258 C 102 224, 108 188, 108 156 C 145 148, 185 148, 222 156 C 222 188, 228 224, 234 258 C 194 270, 136 270, 96 258 Z" stroke="#ffffff" stroke-width="4.5" />
-          <!-- Red ribbon band -->
-          <path class="draw-path draw-hat-ribbon" id="inkRibbon" d="M 102 238 C 140 248, 190 248, 228 238 L 232 254 C 190 264, 140 264, 98 254 Z" stroke="#ffffff" stroke-width="3.5" />
-          <!-- Cartoon wand tapping the hat -->
-          <g class="wand-group">
-            <line class="draw-path draw-wand" x1="210" y1="205" x2="294" y2="112" stroke="#ffffff" stroke-width="8" />
-            <line class="draw-path draw-wand" x1="274" y1="134" x2="294" y2="112" stroke="#111111" stroke-width="4" />
+        <!-- 3. Straight hanging curtain valance & tassels -->
+        <g class="ink s-fringe" stroke-width="9">
+          <path d="M 102 252 Q 260 280 418 252" />
+          <line x1="128" y1="260" x2="128" y2="306" />
+          <line x1="154" y1="264" x2="154" y2="318" />
+          <line x1="180" y1="266" x2="180" y2="308" />
+          <line x1="208" y1="268" x2="208" y2="322" />
+          <line x1="236" y1="269" x2="236" y2="302" />
+          <line x1="264" y1="269" x2="264" y2="318" />
+          <line x1="292" y1="268" x2="292" y2="304" />
+          <line x1="320" y1="266" x2="320" y2="320" />
+          <line x1="348" y1="264" x2="348" y2="308" />
+          <line x1="376" y1="260" x2="376" y2="314" />
+          <line x1="400" y1="256" x2="400" y2="302" />
+        </g>
+
+        <!-- 4. Side draped curtains -->
+        <g class="ink s-curtain-side" stroke-width="10">
+          <path d="M 52 340 C 122 332, 136 392, 128 430 C 148 446, 134 494, 118 524 L 54 618" />
+          <path d="M 468 340 C 398 332, 384 392, 392 430 C 372 446, 386 494, 402 524 L 466 618" />
+        </g>
+
+        <!-- 5. Cute Smiling Stick-Figure Magician! -->
+        <g id="magicianFigure">
+          <!-- Round head -->
+          <circle class="ink s-head" cx="260" cy="482" r="40" stroke-width="11" />
+
+          <!-- Happy eyes & wide smile -->
+          <g class="ink s-face" stroke-width="8">
+            <line x1="246" y1="472" x2="246" y2="482" />
+            <line x1="274" y1="472" x2="274" y2="482" />
+            <path d="M 240 492 Q 260 512 280 492" />
+          </g>
+
+          <!-- Body & left arm -->
+          <g class="ink s-body" stroke-width="11">
+            <line x1="260" y1="522" x2="260" y2="606" />
+            <path d="M 260 540 Q 204 532 162 560" />
+            <!-- Tiny hand fingers -->
+            <line x1="162" y1="560" x2="152" y2="554" stroke-width="7" />
+            <line x1="162" y1="560" x2="154" y2="568" stroke-width="7" />
+          </g>
+
+          <!-- Right arm waves when hat lifts! -->
+          <g class="arm-right-actor">
+            <g class="ink s-body" stroke-width="11">
+              <path d="M 260 540 Q 316 532 358 560" />
+              <line x1="358" y1="560" x2="368" y2="554" stroke-width="7" />
+              <line x1="358" y1="560" x2="366" y2="568" stroke-width="7" />
+            </g>
+          </g>
+
+          <!-- Legs -->
+          <g class="ink s-legs" stroke-width="11">
+            <line x1="260" y1="606" x2="196" y2="672" />
+            <line x1="260" y1="606" x2="324" y2="672" />
+          </g>
+
+          <!-- Cute oval shoes -->
+          <g class="ink-fill s-feet">
+            <ellipse cx="182" cy="674" rx="22" ry="11" />
+            <ellipse cx="338" cy="674" rx="22" ry="11" />
+          </g>
+
+          <!-- Tilted Black Top Hat (lifts off & flips upside down to drop out the card!) -->
+          <g class="hat-actor">
+            <g class="ink-fill s-hat-draw" transform="translate(260 442) rotate(-14)">
+              <rect x="-32" y="-58" width="64" height="54" rx="5" />
+              <rect x="-50" y="-8" width="100" height="14" rx="6" />
+            </g>
           </g>
         </g>
 
-        <!-- 3. Puff clouds on reveal -->
-        <g>
-          <circle class="puff puff-1" cx="122" cy="252" r="24" fill="rgba(255,255,255,0.92)" />
-          <circle class="puff puff-2" cx="208" cy="252" r="26" fill="rgba(255,255,255,0.92)" />
-          <circle class="puff puff-3" cx="165" cy="240" r="30" fill="rgba(255,255,255,0.95)" />
-        </g>
-
-        <!-- 4. Twinkling cartoon stars -->
-        <g fill="#ffd60a" stroke="#111" stroke-width="1.5">
-          <path class="star star-1" d="M 110 155 L 116 170 L 132 175 L 116 180 L 110 195 L 104 180 L 88 175 L 104 170 Z" />
-          <path class="star star-2" d="M 232 128 L 237 140 L 250 144 L 237 148 L 232 160 L 227 148 L 214 144 L 227 140 Z" />
-          <path class="star star-3" d="M 80 220 L 84 230 L 94 234 L 84 238 L 80 248 L 76 238 L 66 234 L 76 230 Z" />
-          <path class="star star-4" d="M 252 215 L 257 227 L 270 231 L 257 235 L 252 247 L 247 235 L 234 231 L 247 227 Z" />
-          <path class="star star-5" d="M 165 65 L 170 78 L 184 82 L 170 86 L 165 99 L 160 86 L 146 82 L 160 78 Z" />
+        <!-- Cartoon sparkles around hat when card pops out -->
+        <g fill="#ffd60a" stroke="#111" stroke-width="2.5">
+          <path class="spark spark-1" d="M 176 310 L 184 328 L 204 334 L 184 340 L 176 358 L 168 340 L 148 334 L 168 328 Z" />
+          <path class="spark spark-2" d="M 350 296 L 357 312 L 374 317 L 357 322 L 350 338 L 343 322 L 326 317 L 343 312 Z" />
+          <path class="spark spark-3" d="M 260 190 L 266 204 L 280 209 L 266 214 L 260 228 L 254 214 L 240 209 L 254 204 Z" />
         </g>
       </svg>
     </div>
 
     <div class="tap-stage-area" id="tapStage"></div>
 
-    <!-- CAMERA TOP HUD (Long-press gear icon for secret settings!) -->
-    <div class="top-hud" id="topHud">
+    <!-- CAMERA TOP HUD -->
+    <div class="top-hud">
       <button class="hud-icon" id="secretGearBtn" aria-label="설정">⚙</button>
-      <button class="hud-icon" id="flashFakeBtn" aria-label="플래시">⚡</button>
-      <button class="hud-icon" id="ratioFakeBtn" aria-label="비율">3:4</button>
+      <button class="hud-icon" id="inkToggleBtn" aria-label="잉크색">✎</button>
+      <button class="hud-icon" aria-label="비율">3:4</button>
       <button class="hud-icon" id="flipCamBtn" aria-label="카메라 전환">↺</button>
     </div>
 
@@ -656,11 +600,11 @@
       </div>
     </div>
 
-    <!-- SECRET CARD SETTINGS MODAL -->
+    <!-- SECRET SETTINGS MODAL -->
     <div class="modal-backdrop" id="secretModal">
       <div class="sheet">
         <div class="sheet-head">
-          <div class="sheet-title">🎩 카툰 모자 카드 설정</div>
+          <div class="sheet-title">🎩 카툰 모자 v2 설정</div>
           <button class="sheet-close" id="closeModalBtn">닫기</button>
         </div>
 
@@ -675,17 +619,26 @@
         </div>
 
         <div class="sec">
-          <span class="sec-label">카드 숫자 / 그림 (A · J · Q · K는 실제 바이시클 이미지!)</span>
+          <span class="sec-label">카드 숫자 / 그림 (A♠·J·Q·K 실제 바이시클 이미지)</span>
           <div class="rank-grid" id="rankGrid"></div>
         </div>
 
         <div class="sec">
-          <span class="sec-label">발동 방식</span>
-          <div class="seg three" id="trigSeg">
-            <button data-trig="tap">화면 톡</button>
-            <button data-trig="shutter">셔터 버튼</button>
-            <button data-trig="auto">자동 2초</button>
+          <span class="sec-label">펜 잉크 색상</span>
+          <div class="seg two">
+            <button id="inkBlackBtn">블랙 마커 (기본)</button>
+            <button id="inkWhiteBtn">화이트 마커</button>
           </div>
+        </div>
+
+        <div class="sec">
+          <span class="sec-label">카드 프레임 크기 (실물 카드에 맞추기): <span id="frameVal">100</span>%</span>
+          <input class="slider" id="frameRange" type="range" min="70" max="135" value="100" />
+        </div>
+
+        <div class="sec">
+          <span class="sec-label">프레임 위/아래 위치: <span id="offYVal">0</span>px</span>
+          <input class="slider" id="offYRange" type="range" min="-80" max="80" value="0" />
         </div>
 
         <div class="sec">
@@ -696,20 +649,7 @@
           </div>
         </div>
 
-        <div class="sec">
-          <span class="sec-label">카드 크기: <span id="scaleVal">100</span>%</span>
-          <input class="slider" id="scaleRange" type="range" min="75" max="130" value="100" />
-        </div>
-
-        <button class="primary-btn" id="testPlayBtn">▶ 지금 바로 카툰 모자 재생 테스트</button>
-
-        <div class="tip-box">
-          <strong>실전 사용법</strong><br />
-          - 관객이 고른 카드 뒷면에 카메라를 비추고 <b>화면 아무 곳(또는 셔터 버튼)</b>을 한 번 톡 누르세요.<br />
-          - 카툰 테두리 → 마술 모자 → 요술봉 → 연기 펑! → <b>세팅한 카드</b>가 모자 안에서 솟아오릅니다!<br />
-          - 다시 <b>화면 톡</b>하면 깔끔하게 카메라 화면으로 돌아갑니다.<br />
-          - <b>좌측 상단 톱니바퀴(⚙) 0.6초 길게</b> → 언제든 이 설정 열기 (또는 화면 빈 곳 3번 톡톡톡)
-        </div>
+        <button class="primary-btn" id="testPlayBtn">▶ 지금 바로 카툰 드로잉 재생</button>
       </div>
     </div>
   </div>
@@ -733,34 +673,40 @@
         "10": [[24, 12], [76, 12], [50, 26], [24, 37], [76, 37], [24, 63, true], [76, 63, true], [50, 74, true], [24, 88, true], [76, 88, true]]
       };
 
-      let suit = readKey("hat_suit", "S");
-      let rank = readKey("hat_rank", "A");
-      let trig = readKey("hat_trig", "tap");
-      let soundOn = readKey("hat_snd", "on") === "on";
-      let scalePct = Number(readKey("hat_scale", "100")) || 100;
+      let suit = readKey("hat2_suit", "S");
+      let rank = readKey("hat2_rank", "A");
+      let inkMode = readKey("hat2_ink", "black");
+      let soundOn = readKey("hat2_snd", "on") === "on";
+      let framePct = Number(readKey("hat2_frame", "100")) || 100;
+      let offY = Number(readKey("hat2_offy", "0")) || 0;
       let facing = "environment";
       let stream = null;
       let isPlaying = false;
-      let autoTimer = null;
 
       const video = document.getElementById("camVideo");
-      const camFallback = document.getElementById("camFallback");
-      const camHint = document.getElementById("camHint");
-      const magicStage = document.getElementById("magicStage");
+      const enableCamBtn = document.getElementById("enableCamBtn");
+      const markerStage = document.getElementById("markerStage");
       const focusGuide = document.getElementById("focusGuide");
-      const chosenCard = document.getElementById("chosenCard");
+      const revealCard = document.getElementById("revealCard");
       const secretModal = document.getElementById("secretModal");
-      const scaleRange = document.getElementById("scaleRange");
-      const scaleVal = document.getElementById("scaleVal");
 
-      function applyCardScale() {
-        document.documentElement.style.setProperty("--card-scale", String(scalePct / 100));
-        scaleVal.textContent = String(scalePct);
-        scaleRange.value = String(scalePct);
+      function applyFrame() {
+        document.documentElement.style.setProperty("--frame-scale", String(framePct / 100));
+        document.documentElement.style.setProperty("--frame-offset-y", offY + "px");
+        document.getElementById("frameVal").textContent = String(framePct);
+        document.getElementById("offYVal").textContent = String(offY);
+        document.getElementById("frameRange").value = String(framePct);
+        document.getElementById("offYRange").value = String(offY);
       }
 
-      function renderChosenCard() {
-        chosenCard.innerHTML = "";
+      function applyInkColor() {
+        document.querySelectorAll(".ink, .ink-fill").forEach((el) => {
+          el.classList.toggle("white-mode", inkMode === "white");
+        });
+      }
+
+      function renderRevealCard() {
+        revealCard.innerHTML = "";
         const imgMap = {
           "SA": "../ace-spades.png",
           "SJ": "../card-SJ.png", "SQ": "../card-SQ.png", "SK": "../card-SK.png",
@@ -773,10 +719,9 @@
           const img = document.createElement("img");
           img.src = imgMap[key];
           img.alt = rank + SUITS[suit];
-          chosenCard.appendChild(img);
+          revealCard.appendChild(img);
           return;
         }
-
         const isRed = suit === "H" || suit === "D";
         const card = document.createElement("div");
         card.className = "pip-card " + (isRed ? "red" : "black");
@@ -790,94 +735,72 @@
         if (rank === "A") {
           const p = document.createElement("div");
           p.className = "pip ace-big";
-          p.style.left = "50%";
-          p.style.top = "50%";
-          p.textContent = sym;
+          p.style.left = "50%"; p.style.top = "50%"; p.textContent = sym;
           layer.appendChild(p);
         } else {
           (PIP_POS[rank] || []).forEach(([x, y, flip]) => {
             const p = document.createElement("div");
             p.className = "pip" + (flip ? " flip" : "");
-            p.style.left = x + "%";
-            p.style.top = y + "%";
-            p.textContent = sym;
+            p.style.left = x + "%"; p.style.top = y + "%"; p.textContent = sym;
             layer.appendChild(p);
           });
         }
-        chosenCard.appendChild(card);
+        revealCard.appendChild(card);
       }
 
-      // Subtle Web Audio magic sounds
       let audioCtx = null;
-      function playMagicAudio() {
+      function playSounds() {
         if (!soundOn) return;
         try {
           if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
           const now = audioCtx.currentTime;
-          // Sparkle wand arpeggio at 1.15s
-          [784, 988, 1175, 1568].forEach((freq, i) => {
+          // Hat flip sparkle
+          [784, 1046, 1318, 1568].forEach((f, i) => {
             const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
+            const g = audioCtx.createGain();
             osc.type = "triangle";
-            osc.frequency.setValueAtTime(freq, now + 1.1 + i * 0.08);
-            gain.gain.setValueAtTime(0.001, now + 1.1 + i * 0.08);
-            gain.gain.exponentialRampToValueAtTime(0.11, now + 1.14 + i * 0.08);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 1.48 + i * 0.08);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(now + 1.1 + i * 0.08);
-            osc.stop(now + 1.5 + i * 0.08);
+            osc.frequency.setValueAtTime(f, now + 2.85 + i * 0.08);
+            g.gain.setValueAtTime(0.001, now + 2.85 + i * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.11, now + 2.89 + i * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 3.22 + i * 0.08);
+            osc.connect(g); g.connect(audioCtx.destination);
+            osc.start(now + 2.85 + i * 0.08);
+            osc.stop(now + 3.25 + i * 0.08);
           });
-          // Cute pop on reveal at 1.72s
-          const pop = audioCtx.createOscillator();
-          const pGain = audioCtx.createGain();
-          pop.type = "sine";
-          pop.frequency.setValueAtTime(220, now + 1.72);
-          pop.frequency.exponentialRampToValueAtTime(520, now + 1.82);
-          pGain.gain.setValueAtTime(0.16, now + 1.72);
-          pGain.gain.exponentialRampToValueAtTime(0.001, now + 1.9);
-          pop.connect(pGain);
-          pGain.connect(audioCtx.destination);
-          pop.start(now + 1.72);
-          pop.stop(now + 1.92);
+          // Pop!
+          const p = audioCtx.createOscillator();
+          const pg = audioCtx.createGain();
+          p.type = "sine";
+          p.frequency.setValueAtTime(210, now + 3.0);
+          p.frequency.exponentialRampToValueAtTime(560, now + 3.12);
+          pg.gain.setValueAtTime(0.16, now + 3.0);
+          pg.gain.exponentialRampToValueAtTime(0.001, now + 3.22);
+          p.connect(pg); pg.connect(audioCtx.destination);
+          p.start(now + 3.0); p.stop(now + 3.25);
         } catch {}
       }
 
-      function buzz(ms = 18) {
-        try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
-      }
+      function buzz(ms = 18) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch {} }
 
-      function triggerMagic() {
-        if (isPlaying) {
-          resetMagic();
-          return;
-        }
-        renderChosenCard();
+      function trigger() {
+        if (isPlaying) { reset(); return; }
+        renderRevealCard();
         isPlaying = true;
         focusGuide.classList.add("hidden");
-        magicStage.classList.remove("play");
-        void magicStage.offsetWidth; // reflow restart CSS animations
-        magicStage.classList.add("play");
+        markerStage.classList.remove("play");
+        void markerStage.offsetWidth;
+        markerStage.classList.add("play");
         buzz(20);
-        playMagicAudio();
+        playSounds();
       }
 
-      function resetMagic() {
+      function reset() {
         isPlaying = false;
-        magicStage.classList.remove("play");
+        markerStage.classList.remove("play");
         focusGuide.classList.remove("hidden");
         buzz(10);
-        if (trig === "auto") scheduleAuto();
       }
 
-      function scheduleAuto() {
-        if (autoTimer) clearTimeout(autoTimer);
-        if (trig === "auto" && !isPlaying) {
-          autoTimer = setTimeout(triggerMagic, 2000);
-        }
-      }
-
-      // Live Camera
       async function startCamera() {
         try {
           if (stream) stream.getTracks().forEach((t) => t.stop());
@@ -886,53 +809,45 @@
             audio: false
           });
           video.srcObject = stream;
-          camFallback.style.display = "none";
-          scheduleAuto();
-        } catch (err) {
-          camHint.textContent = "카메라 권한이 거부되었거나 지원되지 않아요 — 눌러서 미리보기 가능!";
+          enableCamBtn.style.display = "none";
+        } catch {
+          enableCamBtn.style.display = "block";
         }
       }
 
-      document.getElementById("enableCamBtn").addEventListener("click", startCamera);
-      const flipCam = () => {
-        facing = facing === "environment" ? "user" : "environment";
-        startCamera();
-      };
+      enableCamBtn.addEventListener("click", startCamera);
+      const flipCam = () => { facing = facing === "environment" ? "user" : "environment"; startCamera(); };
       document.getElementById("flipCamBtn").addEventListener("click", flipCam);
       document.getElementById("flipCamBtn2").addEventListener("click", flipCam);
 
-      // Tap / triple-tap handling
-      let tapCount = 0;
-      let tapTimer = null;
+      let taps = 0, tapT = null;
       document.getElementById("tapStage").addEventListener("click", () => {
-        tapCount++;
-        if (tapTimer) clearTimeout(tapTimer);
-        tapTimer = setTimeout(() => {
-          if (tapCount >= 3) {
-            openSettings();
-          } else if (trig === "tap" || isPlaying) {
-            triggerMagic();
-          }
-          tapCount = 0;
+        taps++;
+        if (tapT) clearTimeout(tapT);
+        tapT = setTimeout(() => {
+          if (taps >= 3) openSettings();
+          else trigger();
+          taps = 0;
         }, 260);
       });
 
-      document.getElementById("shutterBtn").addEventListener("click", () => {
-        if (trig === "shutter" || trig === "tap" || isPlaying) triggerMagic();
+      document.getElementById("shutterBtn").addEventListener("click", trigger);
+      document.getElementById("resetMiniBtn").addEventListener("click", reset);
+      document.getElementById("inkToggleBtn").addEventListener("click", () => {
+        inkMode = inkMode === "black" ? "white" : "black";
+        writeKey("hat2_ink", inkMode);
+        applyInkColor();
+        buzz(10);
       });
-      document.getElementById("resetMiniBtn").addEventListener("click", resetMagic);
 
-      // Secret Settings modal
+      // Secret settings modal
       const rankGrid = document.getElementById("rankGrid");
       RANKS.forEach((r) => {
         const b = document.createElement("button");
         b.textContent = r;
         b.dataset.rank = r;
         b.addEventListener("click", () => {
-          rank = r;
-          writeKey("hat_rank", rank);
-          syncUI();
-          renderChosenCard();
+          rank = r; writeKey("hat2_rank", rank); syncUI(); renderRevealCard();
         });
         rankGrid.appendChild(b);
       });
@@ -940,71 +855,52 @@
       function syncUI() {
         document.querySelectorAll("#suitSeg button").forEach((b) => b.classList.toggle("active", b.dataset.suit === suit));
         document.querySelectorAll("#rankGrid button").forEach((b) => b.classList.toggle("active", b.dataset.rank === rank));
-        document.querySelectorAll("#trigSeg button").forEach((b) => b.classList.toggle("active", b.dataset.trig === trig));
+        document.getElementById("inkBlackBtn").classList.toggle("active", inkMode === "black");
+        document.getElementById("inkWhiteBtn").classList.toggle("active", inkMode === "white");
         document.getElementById("sndOnBtn").classList.toggle("active", soundOn);
         document.getElementById("sndOffBtn").classList.toggle("active", !soundOn);
-        applyCardScale();
+        applyFrame();
+        applyInkColor();
       }
 
-      function openSettings() {
-        syncUI();
-        secretModal.classList.add("open");
-        buzz(20);
-      }
+      function openSettings() { syncUI(); secretModal.classList.add("open"); buzz(20); }
 
-      // Long-press gear icon 0.6s to open secret settings (short tap does nothing suspicious)
       const gearBtn = document.getElementById("secretGearBtn");
-      let lpTimer = null;
-      gearBtn.addEventListener("pointerdown", () => {
-        if (lpTimer) clearTimeout(lpTimer);
-        lpTimer = setTimeout(() => { lpTimer = null; openSettings(); }, 600);
-      });
-      const cancelLp = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
-      gearBtn.addEventListener("pointerup", cancelLp);
-      gearBtn.addEventListener("pointerleave", cancelLp);
-      gearBtn.addEventListener("pointercancel", cancelLp);
+      let lp = null;
+      gearBtn.addEventListener("pointerdown", () => { lp = setTimeout(() => { lp = null; openSettings(); }, 600); });
+      const cl = () => { if (lp) { clearTimeout(lp); lp = null; } };
+      gearBtn.addEventListener("pointerup", cl);
+      gearBtn.addEventListener("pointerleave", cl);
+      gearBtn.addEventListener("pointercancel", cl);
 
       document.getElementById("closeModalBtn").addEventListener("click", () => secretModal.classList.remove("open"));
       secretModal.addEventListener("click", (e) => { if (e.target === secretModal) secretModal.classList.remove("open"); });
 
-      document.querySelectorAll("#suitSeg button").forEach((b) => {
-        b.addEventListener("click", () => {
-          suit = b.dataset.suit;
-          writeKey("hat_suit", suit);
-          syncUI();
-          renderChosenCard();
-        });
+      document.querySelectorAll("#suitSeg button").forEach((b) => b.addEventListener("click", () => {
+        suit = b.dataset.suit; writeKey("hat2_suit", suit); syncUI(); renderRevealCard();
+      }));
+      document.getElementById("inkBlackBtn").addEventListener("click", () => { inkMode = "black"; writeKey("hat2_ink", inkMode); syncUI(); });
+      document.getElementById("inkWhiteBtn").addEventListener("click", () => { inkMode = "white"; writeKey("hat2_ink", inkMode); syncUI(); });
+      document.getElementById("sndOnBtn").addEventListener("click", () => { soundOn = true; writeKey("hat2_snd", "on"); syncUI(); });
+      document.getElementById("sndOffBtn").addEventListener("click", () => { soundOn = false; writeKey("hat2_snd", "off"); syncUI(); });
+
+      document.getElementById("frameRange").addEventListener("input", (e) => {
+        framePct = Number(e.target.value); writeKey("hat2_frame", String(framePct)); applyFrame();
       });
-
-      document.querySelectorAll("#trigSeg button").forEach((b) => {
-        b.addEventListener("click", () => {
-          trig = b.dataset.trig;
-          writeKey("hat_trig", trig);
-          syncUI();
-          scheduleAuto();
-        });
-      });
-
-      document.getElementById("sndOnBtn").addEventListener("click", () => { soundOn = true; writeKey("hat_snd", "on"); syncUI(); });
-      document.getElementById("sndOffBtn").addEventListener("click", () => { soundOn = false; writeKey("hat_snd", "off"); syncUI(); });
-
-      scaleRange.addEventListener("input", () => {
-        scalePct = Number(scaleRange.value);
-        writeKey("hat_scale", String(scalePct));
-        applyCardScale();
+      document.getElementById("offYRange").addEventListener("input", (e) => {
+        offY = Number(e.target.value); writeKey("hat2_offy", String(offY)); applyFrame();
       });
 
       document.getElementById("testPlayBtn").addEventListener("click", () => {
         secretModal.classList.remove("open");
         isPlaying = false;
-        setTimeout(triggerMagic, 120);
+        setTimeout(trigger, 120);
       });
 
-      applyCardScale();
-      renderChosenCard();
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        startCamera();
-      }
+      applyFrame();
+      applyInkColor();
+      renderRevealCard();
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) startCamera();
     })();
   </script>
 </body>

@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#050608">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pulse">
+<title>Pulse</title>
+<style>
+  :root {
+    --bg: #050608;
+    --surface: #12141a;
+    --line: rgba(255, 255, 255, 0.12);
+    --text: #f3f5f8;
+    --dim: rgba(243, 245, 248, 0.56);
+    --accent: #38d9a9;
+    --danger: #ff4d4f;
+    --gold: #f0c36d;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+
+  .stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    background: radial-gradient(circle at 50% 42%, #111622 0%, #050608 68%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(18px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));
+    transition: background 0.12s ease;
+  }
+
+  .stage.stealth {
+    background: #000000;
+  }
+
+  /* 화면 플래시 오버레이 (후레쉬 미지원 기기 겸 보조 플래시) */
+  .flash-overlay {
+    position: fixed;
+    inset: 0;
+    background: #ffffff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 40;
+    transition: opacity 0.05s linear;
+  }
+
+  .flash-overlay.red {
+    background: #ff2b2b;
+  }
+
+  .flash-overlay.green {
+    background: #1ed760;
+  }
+
+  .header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 10;
+    min-height: 44px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    color: rgba(255, 255, 255, 0.86);
+    padding: 8px 6px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #6c7280;
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .status-dot.torch-on {
+    background: #38d9a9;
+    box-shadow: 0 0 10px rgba(56, 217, 169, 0.85);
+  }
+
+  .status-dot.fallback {
+    background: #f0c36d;
+    box-shadow: 0 0 10px rgba(240, 195, 109, 0.7);
+  }
+
+  .stealth .header-content {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .badge {
+    font-size: 12px;
+    color: var(--dim);
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .center-zone {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    z-index: 5;
+  }
+
+  .stealth .center-zone {
+    opacity: 0;
+  }
+
+  .sensor-ring {
+    position: relative;
+    width: min(56vw, 224px);
+    height: min(56vw, 224px);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 70%);
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.55);
+    transition: transform 0.09s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .sensor-ring::before {
+    content: "";
+    position: absolute;
+    inset: -14px;
+    border-radius: 50%;
+    border: 1px dashed rgba(255, 255, 255, 0.12);
+  }
+
+  .sensor-ring.beating {
+    transform: scale(1.07);
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow: 0 0 48px rgba(255, 255, 255, 0.18);
+  }
+
+  .sensor-ring.truth-state {
+    border-color: rgba(56, 217, 169, 0.85);
+    box-shadow: 0 0 54px rgba(56, 217, 169, 0.35);
+  }
+
+  .sensor-ring.lie-state {
+    border-color: rgba(255, 77, 79, 0.92);
+    box-shadow: 0 0 64px rgba(255, 77, 79, 0.48);
+  }
+
+  .sensor-icon {
+    width: 68px;
+    height: 68px;
+    color: rgba(255, 255, 255, 0.78);
+    transition: color 0.15s ease;
+  }
+
+  .truth-state .sensor-icon {
+    color: #38d9a9;
+  }
+
+  .lie-state .sensor-icon {
+    color: #ff4d4f;
+  }
+
+  .bpm-readout {
+    text-align: center;
+  }
+
+  .bpm-value {
+    font-size: 46px;
+    font-weight: 600;
+    letter-spacing: -1px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.05;
+  }
+
+  .bpm-label {
+    margin-top: 6px;
+    font-size: 13px;
+    letter-spacing: 0.8px;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+
+  .wave-bar {
+    width: 100%;
+    max-width: 280px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    z-index: 5;
+  }
+
+  .stealth .wave-bar {
+    opacity: 0;
+  }
+
+  .wave-bar span {
+    display: block;
+    width: 4px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    transition: height 0.12s ease, background 0.12s ease;
+  }
+
+  .wave-bar.truth span {
+    background: rgba(56, 217, 169, 0.75);
+  }
+
+  .wave-bar.lie span {
+    background: rgba(255, 77, 79, 0.88);
+  }
+
+  .footer-hint {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.28);
+    text-align: center;
+    min-height: 18px;
+    z-index: 5;
+  }
+
+  .stealth .footer-hint {
+    opacity: 0;
+  }
+
+  /* 투명 터치 존 (관객에게는 전혀 보이지 않음) */
+  .secret-top-zone {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 92px;
+    z-index: 20;
+  }
+
+  .touch-split {
+    position: fixed;
+    top: 92px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    z-index: 15;
+  }
+
+  .touch-half {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* 비밀 토스트 */
+  .toast {
+    position: fixed;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(20, 22, 28, 0.92);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 9px 16px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 60;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+  }
+
+  /* 비밀 설정 창 */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 100;
+  }
+
+  .backdrop.open {
+    display: flex;
+  }
+
+  .sheet {
+    width: 100%;
+    max-width: 440px;
+    max-height: 86dvh;
+    overflow-y: auto;
+    background: #14171f;
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
+  }
+
+  .sheet-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .sheet-title {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .btn-close {
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 13px;
+    margin-bottom: 11px;
+  }
+
+  .card-label {
+    font-size: 12px;
+    color: var(--dim);
+    margin-bottom: 9px;
+    font-weight: 600;
+  }
+
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .seg.three {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .seg button {
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.03);
+    color: rgba(255, 255, 255, 0.8);
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .seg button.active {
+    border-color: var(--gold);
+    background: rgba(240, 195, 109, 0.14);
+    color: var(--gold);
+  }
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    font-size: 14px;
+  }
+
+  .row + .row {
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  .switch {
+    position: relative;
+    width: 46px;
+    height: 27px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.18s ease;
+  }
+
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform 0.18s ease;
+  }
+
+  .switch.on {
+    background: #2eb869;
+  }
+
+  .switch.on::after {
+    transform: translateX(19px);
+  }
+
+  .primary-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    background: #f0c36d;
+    color: #111318;
+    margin-top: 4px;
+  }
+
+  .sub-btn {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 11px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+    margin-top: 8px;
+  }
+
+  .help-text {
+    font-size: 12px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.65);
+    margin: 0;
+  }
+
+  /* 카운터 조절 */
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .stepper button {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 17px;
+    cursor: pointer;
+  }
+  .stepper span {
+    min-width: 34px;
+    text-align: center;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+</head>
+<body>
+  <div id="stage" class="stage">
+    <div class="header header-content">
+      <div class="brand">
+        <span id="statusDot" class="status-dot"></span>
+        <span>Pulse Scan</span>
+      </div>
+      <div id="modeBadge" class="badge">대기</div>
+    </div>
+
+    <div class="center-zone">
+      <div id="sensorRing" class="sensor-ring">
+        <svg class="sensor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+          <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+          <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+          <path d="M2 12a10 10 0 0 1 18-6"/>
+          <path d="M2 16h.01"/>
+          <path d="M21.8 16c.2-2 .131-5.354 0-6"/>
+          <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+          <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+          <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
+        </svg>
+      </div>
+
+      <div class="bpm-readout">
+        <div id="bpmValue" class="bpm-value">--</div>
+        <div id="bpmLabel" class="bpm-label">READY TO SCAN</div>
+      </div>
+
+      <div id="waveBar" class="wave-bar">
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span>
+      </div>
+    </div>
+
+    <div id="footerHint" class="footer-hint">손가락을 화면에 가볍게 올려 주세요</div>
+  </div>
+
+  <div id="flashOverlay" class="flash-overlay"></div>
+
+  <!-- 상단 비밀 설정 진입 존 (0.6초 길게 또는 3번 톡톡톡) -->
+  <div id="secretTopZone" class="secret-top-zone"></div>
+
+  <!-- 투명 좌/우 터치 영역 -->
+  <div id="touchSplit" class="touch-split">
+    <div id="leftZone" class="touch-half"></div>
+    <div id="rightZone" class="touch-half"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- 비밀 설정 패널 -->
+  <div id="backdrop" class="backdrop">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">💓 거짓말 탐지기 후레쉬 설정</div>
+        <button id="closeBtn" class="btn-close">닫기</button>
+      </div>
+
+      <div class="card">
+        <div class="card-label">발동 방식</div>
+        <div class="seg">
+          <button data-mode="manual" class="active">수동 (좌=진실 / 우=당첨)</button>
+          <button data-mode="auto">자동 (N번째에 팡!)</button>
+        </div>
+        <div id="autoCountRow" class="row" style="margin-top:8px; display:none;">
+          <span>몇 번째 질문에서 터질까?</span>
+          <div class="stepper">
+            <button id="countMinus">−</button>
+            <span id="countVal">3</span>
+            <button id="countPlus">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">긴장감 (가속 길이)</div>
+        <div class="seg three">
+          <button data-speed="fast">짧게 3초</button>
+          <button data-speed="normal" class="active">보통 4.5초</button>
+          <button data-speed="long">길게 6.5초</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">화면 스타일</div>
+        <div class="seg">
+          <button data-style="sensor" class="active">지문·심박 센서</button>
+          <button data-style="stealth">블랙 스텔스</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">연출 요소</div>
+        <div class="row">
+          <span>실제 뒷면 후레쉬 (안드로이드 크롬)</span>
+          <button id="swTorch" class="switch on"></button>
+        </div>
+        <div class="row">
+          <span>화면 플래시 (보조 · 미지원 기기용)</span>
+          <button id="swScreenFlash" class="switch on"></button>
+        </div>
+        <div class="row">
+          <span>심장박동 진동</span>
+          <button id="swVibe" class="switch on"></button>
+        </div>
+        <div class="row">
+          <span>심장박동 효과음 (두근두근)</span>
+          <button id="swSound" class="switch on"></button>
+        </div>
+      </div>
+
+      <button id="testTorchBtn" class="primary-btn">🔦 실제 후레쉬 연결 & 1회 테스트</button>
+      <button id="testLieBtn" class="sub-btn">💓 가속 → 팡! 연출 미리보기</button>
+      <button id="resetCountBtn" class="sub-btn">↺ 자동 카운트 초기화 (현재: 0회)</button>
+
+      <div class="card" style="margin-top:12px; margin-bottom:0;">
+        <p class="help-text">
+          비밀 조작법:<br>
+          - 상단 영역 0.6초 길게 누르기 또는 3번 톡톡톡: 이 설정 창 열기<br>
+          - 수동 모드: 화면 왼쪽 톡 = 차분한 진실 반응 / 오른쪽 톡 = 심장박동 급가속 후 팡!<br>
+          - 자동 모드: 화면 아무 곳 톡 할 때마다 카운트가 올라가다 지정한 번째에 팡!<br>
+          - 연출 중 길게 누르기(0.5초): 즉시 정지 & 대기<br>
+          ※ 안드로이드 크롬 HTTPS에서 실제 후레쉬가 직접 켜지고, 아이폰 사파리는 화면 플래시로 자동 대체됩니다.
+        </p>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const STORE_KEY = "lie_torch_cfg_v1";
+  const defaultCfg = {
+    mode: "manual",      // manual | auto
+    triggerAt: 3,        // auto mode hit number
+    speed: "normal",     // fast | normal | long
+    style: "sensor",     // sensor | stealth
+    useTorch: true,
+    useScreenFlash: true,
+    useVibe: true,
+    useSound: true
+  };
+
+  let cfg = { ...defaultCfg };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (saved) cfg = { ...defaultCfg, ...saved };
+  } catch {}
+
+  function saveCfg() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch {}
+  }
+
+  // DOM
+  const stage = document.getElementById("stage");
+  const statusDot = document.getElementById("statusDot");
+  const modeBadge = document.getElementById("modeBadge");
+  const sensorRing = document.getElementById("sensorRing");
+  const bpmValue = document.getElementById("bpmValue");
+  const bpmLabel = document.getElementById("bpmLabel");
+  const waveBar = document.getElementById("waveBar");
+  const waveSpans = Array.from(waveBar.querySelectorAll("span"));
+  const footerHint = document.getElementById("footerHint");
+  const flashOverlay = document.getElementById("flashOverlay");
+  const toastEl = document.getElementById("toast");
+
+  const secretTopZone = document.getElementById("secretTopZone");
+  const leftZone = document.getElementById("leftZone");
+  const rightZone = document.getElementById("rightZone");
+
+  const backdrop = document.getElementById("backdrop");
+  const closeBtn = document.getElementById("closeBtn");
+  const autoCountRow = document.getElementById("autoCountRow");
+  const countVal = document.getElementById("countVal");
+  const countMinus = document.getElementById("countMinus");
+  const countPlus = document.getElementById("countPlus");
+  const swTorch = document.getElementById("swTorch");
+  const swScreenFlash = document.getElementById("swScreenFlash");
+  const swVibe = document.getElementById("swVibe");
+  const swSound = document.getElementById("swSound");
+  const testTorchBtn = document.getElementById("testTorchBtn");
+  const testLieBtn = document.getElementById("testLieBtn");
+  const resetCountBtn = document.getElementById("resetCountBtn");
+
+  // State
+  let videoStream = null;
+  let videoTrack = null;
+  let torchSupported = null; // null=unknown, true, false
+  let running = false;
+  let runTimers = [];
+  let autoCount = 0;
+  let audioCtx = null;
+
+  function showToast(msg, ms = 1800) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove("show"), ms);
+  }
+
+  function clearRunTimers() {
+    runTimers.forEach(id => clearTimeout(id));
+    runTimers = [];
+  }
+
+  function later(fn, ms) {
+    const id = setTimeout(fn, ms);
+    runTimers.push(id);
+    return id;
+  }
+
+  function ensureAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch {}
+  }
+
+  function playHeartbeat(intensity = 0.7) {
+    if (!cfg.useSound) return;
+    try {
+      ensureAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      // 첫 번째 쿵 (lub)
+      const o1 = audioCtx.createOscillator();
+      const g1 = audioCtx.createGain();
+      o1.type = "sine";
+      o1.frequency.setValueAtTime(78, now);
+      o1.frequency.exponentialRampToValueAtTime(34, now + 0.14);
+      g1.gain.setValueAtTime(0.001, now);
+      g1.gain.linearRampToValueAtTime(0.32 * intensity, now + 0.015);
+      g1.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      o1.connect(g1).connect(audioCtx.destination);
+      o1.start(now);
+      o1.stop(now + 0.19);
+
+      // 두 번째 쿵 (dub)
+      const o2 = audioCtx.createOscillator();
+      const g2 = audioCtx.createGain();
+      o2.type = "sine";
+      o2.frequency.setValueAtTime(66, now + 0.16);
+      o2.frequency.exponentialRampToValueAtTime(28, now + 0.28);
+      g2.gain.setValueAtTime(0.001, now + 0.16);
+      g2.gain.linearRampToValueAtTime(0.22 * intensity, now + 0.175);
+      g2.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+      o2.connect(g2).connect(audioCtx.destination);
+      o2.start(now + 0.16);
+      o2.stop(now + 0.31);
+    } catch {}
+  }
+
+  function playBoom() {
+    if (!cfg.useSound) return;
+    try {
+      ensureAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(160, now);
+      o.frequency.exponentialRampToValueAtTime(38, now + 0.45);
+      g.gain.setValueAtTime(0.25, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(now);
+      o.stop(now + 0.52);
+    } catch {}
+  }
+
+  function vibratePattern(pat) {
+    if (!cfg.useVibe) return;
+    try {
+      if (navigator.vibrate) navigator.vibrate(pat);
+    } catch {}
+  }
+
+  async function initTorch() {
+    if (videoTrack && videoTrack.readyState === "live") return torchSupported;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      torchSupported = false;
+      updateTorchBadge();
+      return false;
+    }
+    try {
+      videoStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false
+      });
+      videoTrack = videoStream.getVideoTracks()[0];
+      const caps = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
+      torchSupported = !!caps.torch;
+    } catch {
+      torchSupported = false;
+    }
+    updateTorchBadge();
+    return torchSupported;
+  }
+
+  async function setTorch(on) {
+    if (!cfg.useTorch) return;
+    if (torchSupported === null) await initTorch();
+    if (!videoTrack || !torchSupported) return;
+    try {
+      await videoTrack.applyConstraints({ advanced: [{ torch: !!on }] });
+    } catch {
+      // 일부 기기에서 연속 토글 시 무시
+    }
+  }
+
+  function setScreenFlash(opacity, tint = "") {
+    if (!cfg.useScreenFlash) {
+      flashOverlay.style.opacity = "0";
+      return;
+    }
+    flashOverlay.className = "flash-overlay" + (tint ? " " + tint : "");
+    flashOverlay.style.opacity = String(opacity);
+  }
+
+  function updateTorchBadge() {
+    statusDot.classList.remove("torch-on", "fallback");
+    if (torchSupported === true) {
+      statusDot.classList.add("torch-on");
+    } else if (torchSupported === false) {
+      statusDot.classList.add("fallback");
+    }
+  }
+
+  function animateWave(active, colorClass = "") {
+    waveBar.className = "wave-bar" + (colorClass ? " " + colorClass : "");
+    waveSpans.forEach((sp, idx) => {
+      if (!active) {
+        sp.style.height = "8px";
+      } else {
+        const h = 10 + Math.round(Math.random() * 24 + (idx % 3 === 0 ? 4 : 0));
+        sp.style.height = `${Math.min(34, h)}px`;
+      }
+    });
+  }
+
+  function setIdle() {
+    clearRunTimers();
+    running = false;
+    setTorch(false);
+    setScreenFlash(0);
+    sensorRing.className = "sensor-ring";
+    bpmValue.textContent = "--";
+    bpmLabel.textContent = "READY TO SCAN";
+    modeBadge.textContent = cfg.mode === "auto" ? `대기 (${autoCount}/${cfg.triggerAt})` : "대기";
+    footerHint.textContent = "손가락을 화면에 가볍게 올려 주세요";
+    animateWave(false);
+    resetCountBtn.textContent = `↺ 자동 카운트 초기화 (현재: ${autoCount}회)`;
+  }
+
+  function beatPulse(durationMs, intensity, flashAlpha, tint, colorClass) {
+    sensorRing.classList.add("beating");
+    setTorch(true);
+    setScreenFlash(flashAlpha, tint);
+    playHeartbeat(intensity);
+    vibratePattern([38, 60, 28]);
+    animateWave(true, colorClass);
+
+    later(() => {
+      sensorRing.classList.remove("beating");
+      setTorch(false);
+      setScreenFlash(0);
+      animateWave(false, colorClass);
+    }, durationMs);
+  }
+
+  async function runTruth() {
+    if (running) return;
+    running = true;
+    clearRunTimers();
+    ensureAudio();
+    if (cfg.useTorch && torchSupported === null) await initTorch();
+
+    modeBadge.textContent = "측정 중";
+    bpmLabel.textContent = "ANALYZING PULSE";
+    footerHint.textContent = "움직이지 마세요...";
+    sensorRing.className = "sensor-ring";
+
+    const bpms = [68, 71, 69];
+    let t = 180;
+    bpms.forEach((b) => {
+      later(() => {
+        bpmValue.textContent = String(b);
+        beatPulse(120, 0.55, 0.22, "", "");
+      }, t);
+      t += 780;
+    });
+
+    later(() => {
+      sensorRing.classList.add("truth-state");
+      bpmValue.textContent = "70";
+      bpmLabel.textContent = "NORMAL · PASS";
+      modeBadge.textContent = "정상";
+      footerHint.textContent = "특이 반응 없음";
+      setTorch(true);
+      setScreenFlash(0.32, "green");
+      vibratePattern([70]);
+      animateWave(true, "truth");
+    }, t + 120);
+
+    later(() => {
+      setTorch(false);
+      setScreenFlash(0);
+      animateWave(false, "truth");
+    }, t + 560);
+
+    later(() => setIdle(), t + 2100);
+  }
+
+  async function runLie() {
+    if (running) return;
+    running = true;
+    clearRunTimers();
+    ensureAudio();
+    if (cfg.useTorch && torchSupported === null) await initTorch();
+
+    modeBadge.textContent = "측정 중";
+    bpmLabel.textContent = "ANALYZING PULSE";
+    footerHint.textContent = "심박 변화 감지됨...";
+    sensorRing.className = "sensor-ring";
+
+    // 속도별 박동 스케줄 (점점 빨라지는 심장박동)
+    const schedules = {
+      fast:   [
+        { d: 680, b: 74, p: 130, i: 0.6 },
+        { d: 520, b: 92, p: 115, i: 0.72 },
+        { d: 390, b: 114, p: 100, i: 0.85 },
+        { d: 280, b: 136, p: 90, i: 0.96 },
+        { d: 200, b: 158, p: 80, i: 1.0 }
+      ],
+      normal: [
+        { d: 880, b: 72, p: 140, i: 0.58 },
+        { d: 720, b: 84, p: 125, i: 0.68 },
+        { d: 580, b: 98, p: 115, i: 0.78 },
+        { d: 440, b: 118, p: 100, i: 0.88 },
+        { d: 320, b: 138, p: 90, i: 0.95 },
+        { d: 230, b: 156, p: 80, i: 1.0 },
+        { d: 180, b: 174, p: 75, i: 1.0 }
+      ],
+      long:   [
+        { d: 980, b: 70, p: 145, i: 0.55 },
+        { d: 860, b: 79, p: 135, i: 0.63 },
+        { d: 740, b: 92, p: 125, i: 0.72 },
+        { d: 620, b: 106, p: 115, i: 0.80 },
+        { d: 500, b: 122, p: 105, i: 0.88 },
+        { d: 390, b: 138, p: 95, i: 0.94 },
+        { d: 290, b: 154, p: 85, i: 0.98 },
+        { d: 210, b: 172, p: 80, i: 1.0 },
+        { d: 170, b: 186, p: 75, i: 1.0 }
+      ]
+    };
+
+    const steps = schedules[cfg.speed] || schedules.normal;
+    let t = 160;
+
+    steps.forEach((st, idx) => {
+      later(() => {
+        bpmValue.textContent = String(st.b);
+        const ratio = (idx + 1) / steps.length;
+        const alpha = 0.18 + ratio * 0.52;
+        if (idx >= steps.length - 3) {
+          sensorRing.classList.add("lie-state");
+          bpmLabel.textContent = "SPIKE DETECTED";
+        }
+        beatPulse(st.p, st.i, alpha, idx >= steps.length - 2 ? "red" : "", "lie");
+      }, t);
+      t += st.d;
+    });
+
+    // 피날레: 팡!! 강한 3연타 플래시 + 길게 점등
+    const strobe = [
+      { delay: 40, on: true, dur: 110 },
+      { delay: 200, on: true, dur: 110 },
+      { delay: 360, on: true, dur: 110 },
+      { delay: 540, on: true, dur: 900 }
+    ];
+
+    later(() => {
+      playBoom();
+      vibratePattern([180, 60, 180, 60, 380]);
+      sensorRing.classList.add("lie-state");
+      bpmValue.textContent = "192!";
+      bpmLabel.textContent = "MATCH · DETECTED!";
+      modeBadge.textContent = "반응!";
+      footerHint.textContent = "강한 반응이 감지되었습니다";
+      animateWave(true, "lie");
+    }, t);
+
+    strobe.forEach((s) => {
+      later(() => {
+        setTorch(true);
+        setScreenFlash(0.95, s.dur > 400 ? "" : "red");
+        sensorRing.classList.add("beating");
+      }, t + s.delay);
+      later(() => {
+        setTorch(false);
+        setScreenFlash(0);
+        sensorRing.classList.remove("beating");
+      }, t + s.delay + s.dur);
+    });
+
+    later(() => setIdle(), t + 2600);
+  }
+
+  function handleZoneTap(side) {
+    if (backdrop.classList.contains("open")) return;
+    if (running) return;
+    if (cfg.mode === "manual") {
+      if (side === "left") runTruth();
+      else runLie();
+    } else {
+      autoCount += 1;
+      resetCountBtn.textContent = `↺ 자동 카운트 초기화 (현재: ${autoCount}회)`;
+      if (autoCount >= cfg.triggerAt) {
+        autoCount = 0;
+        runLie();
+      } else {
+        runTruth();
+      }
+    }
+  }
+
+  // 좌/우 터치 & 길게 눌러 강제 정지
+  function bindPlayZone(el, side) {
+    let holdTimer = null;
+    let cancelled = false;
+    el.addEventListener("pointerdown", () => {
+      cancelled = false;
+      holdTimer = setTimeout(() => {
+        cancelled = true;
+        if (running) {
+          setIdle();
+          showToast("정지 · 대기 복귀");
+        }
+      }, 500);
+    });
+    el.addEventListener("pointerup", () => {
+      clearTimeout(holdTimer);
+      if (!cancelled) handleZoneTap(side);
+    });
+    el.addEventListener("pointercancel", () => clearTimeout(holdTimer));
+  }
+
+  bindPlayZone(leftZone, "left");
+  bindPlayZone(rightZone, "right");
+
+  // 상단 비밀 설정 진입 (0.6초 길게 또는 빠른 3번 톡톡톡)
+  let topHold = null;
+  let tapCount = 0;
+  let tapTimer = null;
+  secretTopZone.addEventListener("pointerdown", () => {
+    topHold = setTimeout(() => openSettings(), 600);
+  });
+  secretTopZone.addEventListener("pointerup", () => {
+    clearTimeout(topHold);
+    tapCount += 1;
+    clearTimeout(tapTimer);
+    if (tapCount >= 3) {
+      tapCount = 0;
+      openSettings();
+    } else {
+      tapTimer = setTimeout(() => { tapCount = 0; }, 550);
+    }
+  });
+  secretTopZone.addEventListener("pointercancel", () => clearTimeout(topHold));
+
+  function syncSettingsUI() {
+    document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b.dataset.mode === cfg.mode));
+    document.querySelectorAll("[data-speed]").forEach(b => b.classList.toggle("active", b.dataset.speed === cfg.speed));
+    document.querySelectorAll("[data-style]").forEach(b => b.classList.toggle("active", b.dataset.style === cfg.style));
+    autoCountRow.style.display = cfg.mode === "auto" ? "flex" : "none";
+    countVal.textContent = String(cfg.triggerAt);
+    swTorch.classList.toggle("on", cfg.useTorch);
+    swScreenFlash.classList.toggle("on", cfg.useScreenFlash);
+    swVibe.classList.toggle("on", cfg.useVibe);
+    swSound.classList.toggle("on", cfg.useSound);
+    stage.classList.toggle("stealth", cfg.style === "stealth");
+    modeBadge.textContent = cfg.mode === "auto" ? `대기 (${autoCount}/${cfg.triggerAt})` : "대기";
+    resetCountBtn.textContent = `↺ 자동 카운트 초기화 (현재: ${autoCount}회)`;
+  }
+
+  function openSettings() {
+    syncSettingsUI();
+    backdrop.classList.add("open");
+  }
+
+  closeBtn.addEventListener("click", () => backdrop.classList.remove("open"));
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop) backdrop.classList.remove("open");
+  });
+
+  document.querySelectorAll("[data-mode]").forEach(b => {
+    b.addEventListener("click", () => {
+      cfg.mode = b.dataset.mode;
+      saveCfg();
+      syncSettingsUI();
+    });
+  });
+
+  document.querySelectorAll("[data-speed]").forEach(b => {
+    b.addEventListener("click", () => {
+      cfg.speed = b.dataset.speed;
+      saveCfg();
+      syncSettingsUI();
+    });
+  });
+
+  document.querySelectorAll("[data-style]").forEach(b => {
+    b.addEventListener("click", () => {
+      cfg.style = b.dataset.style;
+      saveCfg();
+      syncSettingsUI();
+    });
+  });
+
+  countMinus.addEventListener("click", () => {
+    cfg.triggerAt = Math.max(2, cfg.triggerAt - 1);
+    saveCfg();
+    syncSettingsUI();
+  });
+  countPlus.addEventListener("click", () => {
+    cfg.triggerAt = Math.min(8, cfg.triggerAt + 1);
+    saveCfg();
+    syncSettingsUI();
+  });
+
+  swTorch.addEventListener("click", () => { cfg.useTorch = !cfg.useTorch; saveCfg(); syncSettingsUI(); });
+  swScreenFlash.addEventListener("click", () => { cfg.useScreenFlash = !cfg.useScreenFlash; saveCfg(); syncSettingsUI(); });
+  swVibe.addEventListener("click", () => { cfg.useVibe = !cfg.useVibe; saveCfg(); syncSettingsUI(); });
+  swSound.addEventListener("click", () => { cfg.useSound = !cfg.useSound; saveCfg(); syncSettingsUI(); });
+
+  resetCountBtn.addEventListener("click", () => {
+    autoCount = 0;
+    syncSettingsUI();
+    showToast("카운트 초기화됨");
+  });
+
+  testTorchBtn.addEventListener("click", async () => {
+    const ok = await initTorch();
+    if (ok) {
+      showToast("실제 후레쉬 연결됨!");
+      await setTorch(true);
+      setTimeout(() => setTorch(false), 450);
+    } else {
+      showToast("이 브라우저는 후레쉬 미지원 → 화면 플래시로 작동!");
+      setScreenFlash(0.9, "");
+      setTimeout(() => setScreenFlash(0), 280);
+    }
+  });
+
+  testLieBtn.addEventListener("click", () => {
+    backdrop.classList.remove("open");
+    runLie();
+  });
+
+  syncSettingsUI();
+  setIdle();
+})();
+</script>
+</body>
+</html>

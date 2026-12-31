@@ -175,6 +175,14 @@
       width: 100%;
       height: 100%;
       overflow: visible;
+      z-index: 5;
+      transition: opacity 0.45s ease;
+    }
+
+    /* Slightly soften curtain strokes once card reveals so card pops clearly without touching the real photo! */
+    .marker-stage.play .s-fringe,
+    .marker-stage.play .s-curtain-top {
+      animation-fill-mode: forwards;
     }
 
     /* Hand-drawn black sharpie ink strokes */
@@ -243,33 +251,34 @@
     .marker-stage.play .spark-2 { animation: sparkPop 0.90s 5.02s ease-out forwards; }
     .marker-stage.play .spark-3 { animation: sparkPop 0.90s 5.18s ease-out forwards; }
 
-    /* STAGE 4: Spectator's EXACT card pops right out of the magician's hat! (3.0s ~ ) */
+    /* STAGE 4: Spectator's EXACT card pops right out inside the card frame ABOVE the curtain! (4.95s ~ ) */
     .hat-card-slot {
       position: absolute;
       left: 50%;
-      top: 10%;
+      top: 16%;
       width: 78%;
-      height: 62%;
+      height: 46%;
       transform: translateX(-50%);
       overflow: hidden;
       pointer-events: none;
-      z-index: 12;
+      z-index: 20;
     }
 
-    /* Hand-drawn Cartoon Reveal Card (100% transparent — pure sharpie ink over real card!) */
+    /* Hand-drawn Cartoon Reveal Card (100% transparent — compact size fits neatly INSIDE the real card!) */
     .reveal-card {
       position: absolute;
       left: 50%;
-      bottom: -240px;
-      width: calc(64% * var(--card-scale, 1));
+      bottom: -180px;
+      width: calc(44% * var(--card-scale, 1));
       aspect-ratio: 520 / 728;
-      transform: translateX(-50%) scale(0.68) rotate(-8deg);
-      border-radius: 12px;
+      transform: translateX(-50%) scale(0.72) rotate(-6deg);
+      border-radius: 10px;
       background: transparent;
-      border: 4.5px solid #111111;
+      border: 3.5px solid #111111;
       box-shadow: none;
       overflow: hidden;
       opacity: 0;
+      z-index: 22;
     }
 
     .reveal-card.white-mode {
@@ -313,33 +322,33 @@
       line-height: 0.9;
       font-weight: 900;
     }
-    .c-corner.tl { top: 8px; left: 9px; }
-    .c-corner.br { bottom: 8px; right: 9px; transform: rotate(180deg); }
-    .c-corner .rk { font-size: 20px; }
-    .c-corner .st { font-size: 16px; }
+    .c-corner.tl { top: 5px; left: 6px; }
+    .c-corner.br { bottom: 5px; right: 6px; transform: rotate(180deg); }
+    .c-corner .rk { font-size: 13px; }
+    .c-corner .st { font-size: 10px; }
 
     .c-center {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
+      gap: 1px;
     }
-    .c-center .big-suit { font-size: 56px; line-height: 1; }
-    .c-center .big-rank { font-size: 32px; font-weight: 900; line-height: 1; margin-top: -2px; }
-    .c-center .court-crown { font-size: 22px; margin-bottom: -4px; }
+    .c-center .big-suit { font-size: 32px; line-height: 1; }
+    .c-center .big-rank { font-size: 20px; font-weight: 900; line-height: 1; margin-top: -1px; }
+    .c-center .court-crown { font-size: 14px; margin-bottom: -2px; }
 
     /* Comic pop rays behind revealed card */
     .pop-rays {
       position: absolute;
       left: 50%;
       top: 38%;
-      width: 220px;
-      height: 220px;
+      width: 150px;
+      height: 150px;
       transform: translate(-50%, -50%) scale(0.2);
       opacity: 0;
       pointer-events: none;
-      z-index: 11;
+      z-index: 18;
     }
 
     .marker-stage.play .pop-rays {
@@ -424,10 +433,10 @@
     }
 
     @keyframes cardPopOut {
-      0% { opacity: 0; bottom: -160px; transform: translateX(-50%) scale(0.55) rotate(-10deg); }
+      0% { opacity: 0; bottom: -120px; transform: translateX(-50%) scale(0.65) rotate(-8deg); }
       25% { opacity: 1; }
-      72% { opacity: 1; bottom: 48px; transform: translateX(-50%) scale(1.04) rotate(3deg); }
-      100% { opacity: 1; bottom: 38px; transform: translateX(-50%) scale(1) rotate(-2deg); }
+      72% { opacity: 1; bottom: 26px; transform: translateX(-50%) scale(1.03) rotate(2deg); }
+      100% { opacity: 1; bottom: 20px; transform: translateX(-50%) scale(1) rotate(-1.5deg); }
     }
 
     @keyframes cardFloat {
@@ -752,7 +761,7 @@
     <div class="modal-backdrop" id="secretModal">
       <div class="sheet">
         <div class="sheet-head">
-          <div class="sheet-title">🎩 카툰 모자 v6 설정</div>
+          <div class="sheet-title">🎩 카툰 모자 v7 설정</div>
           <button class="sheet-close" id="closeModalBtn">닫기</button>
         </div>
 

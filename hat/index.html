@@ -205,18 +205,91 @@
       z-index: 12;
     }
 
+    /* Hand-drawn Cartoon Reveal Card */
     .reveal-card {
       position: absolute;
       left: 50%;
-      bottom: -260px;
-      width: calc(66% * var(--card-scale, 1));
+      bottom: -240px;
+      width: calc(64% * var(--card-scale, 1));
       aspect-ratio: 520 / 728;
-      transform: translateX(-50%) scale(0.72) rotate(-6deg);
-      border-radius: 9px;
-      background: #fff;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52);
+      transform: translateX(-50%) scale(0.68) rotate(-8deg);
+      border-radius: 12px;
+      background: #fffdf7;
+      border: 4.5px solid #111111;
+      box-shadow: 5px 6px 0px #111111;
       overflow: hidden;
       opacity: 0;
+    }
+
+    .cartoon-card-face {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: "Comic Sans MS", "Chalkboard SE", "Marker Felt", "Noto Sans KR", cursive, sans-serif;
+    }
+
+    .cartoon-card-face.red { color: #e0242f; }
+    .cartoon-card-face.black { color: #111111; }
+
+    /* Inner sketchy double border */
+    .cartoon-card-face::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 2px dashed rgba(17, 17, 17, 0.25);
+      border-radius: 7px;
+      pointer-events: none;
+    }
+
+    .c-corner {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 0.9;
+      font-weight: 900;
+    }
+    .c-corner.tl { top: 8px; left: 9px; }
+    .c-corner.br { bottom: 8px; right: 9px; transform: rotate(180deg); }
+    .c-corner .rk { font-size: 20px; }
+    .c-corner .st { font-size: 16px; }
+
+    .c-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+    .c-center .big-suit { font-size: 56px; line-height: 1; }
+    .c-center .big-rank { font-size: 32px; font-weight: 900; line-height: 1; margin-top: -2px; }
+    .c-center .court-crown { font-size: 22px; margin-bottom: -4px; }
+
+    /* Comic pop rays behind revealed card */
+    .pop-rays {
+      position: absolute;
+      left: 50%;
+      top: 38%;
+      width: 220px;
+      height: 220px;
+      transform: translate(-50%, -50%) scale(0.2);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 11;
+    }
+
+    .marker-stage.play .pop-rays {
+      animation: raysPop 0.75s 2.95s ease-out forwards;
+    }
+
+    @keyframes raysPop {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.25) rotate(-12deg); }
+      30% { opacity: 1; transform: translate(-50%, -50%) scale(1.05) rotate(0deg); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.28) rotate(10deg); }
     }
 
     .marker-stage.play .reveal-card {
@@ -467,6 +540,18 @@
 
     <!-- EXACT MARKER STAGE OVERLAY (Drawn right inside the Bicycle card back!) -->
     <div class="marker-stage" id="markerStage">
+      <svg class="pop-rays" viewBox="0 0 200 200" aria-hidden="true">
+        <g stroke="#111111" stroke-width="4.5" stroke-linecap="round">
+          <line x1="100" y1="12" x2="100" y2="34" />
+          <line x1="100" y1="166" x2="100" y2="188" />
+          <line x1="12" y1="100" x2="34" y2="100" />
+          <line x1="166" y1="100" x2="188" y2="100" />
+          <line x1="36" y1="36" x2="52" y2="52" />
+          <line x1="148" y1="148" x2="164" y2="164" />
+          <line x1="164" y1="36" x2="148" y2="52" />
+          <line x1="52" y1="148" x2="36" y2="164" />
+        </g>
+      </svg>
       <div class="hat-card-slot">
         <div class="reveal-card" id="revealCard"></div>
       </div>
@@ -604,7 +689,7 @@
     <div class="modal-backdrop" id="secretModal">
       <div class="sheet">
         <div class="sheet-head">
-          <div class="sheet-title">🎩 카툰 모자 v2 설정</div>
+          <div class="sheet-title">🎩 카툰 모자 v3 설정</div>
           <button class="sheet-close" id="closeModalBtn">닫기</button>
         </div>
 
@@ -619,7 +704,7 @@
         </div>
 
         <div class="sec">
-          <span class="sec-label">카드 숫자 / 그림 (A♠·J·Q·K 실제 바이시클 이미지)</span>
+          <span class="sec-label">카드 숫자 / 그림 (손그림 카툰 스타일!)</span>
           <div class="rank-grid" id="rankGrid"></div>
         </div>
 
@@ -707,44 +792,21 @@
 
       function renderRevealCard() {
         revealCard.innerHTML = "";
-        const imgMap = {
-          "SA": "../ace-spades.png",
-          "SJ": "../card-SJ.png", "SQ": "../card-SQ.png", "SK": "../card-SK.png",
-          "HJ": "../card-HJ.png", "HQ": "../card-HQ.png", "HK": "../card-HK.png",
-          "DJ": "../card-DJ.png", "DQ": "../card-DQ.png", "DK": "../card-DK.png",
-          "CJ": "../card-CJ.png", "CQ": "../card-CQ.png", "CK": "../card-CK.png"
-        };
-        const key = suit + rank;
-        if (imgMap[key]) {
-          const img = document.createElement("img");
-          img.src = imgMap[key];
-          img.alt = rank + SUITS[suit];
-          revealCard.appendChild(img);
-          return;
-        }
         const isRed = suit === "H" || suit === "D";
-        const card = document.createElement("div");
-        card.className = "pip-card " + (isRed ? "red" : "black");
         const sym = SUITS[suit];
+        const card = document.createElement("div");
+        card.className = "cartoon-card-face " + (isRed ? "red" : "black");
+        const isCourt = rank === "J" || rank === "Q" || rank === "K";
+        const crownHtml = isCourt ? `<div class="court-crown">👑</div>` : "";
         card.innerHTML = `
-          <div class="corner tl"><span class="rk">${rank}</span><span class="st">${sym}</span></div>
-          <div class="corner br"><span class="rk">${rank}</span><span class="st">${sym}</span></div>
-          <div class="pip-layer"></div>
+          <div class="c-corner tl"><span class="rk">${rank}</span><span class="st">${sym}</span></div>
+          <div class="c-center">
+            ${crownHtml}
+            <div class="big-suit">${sym}</div>
+            <div class="big-rank">${rank}</div>
+          </div>
+          <div class="c-corner br"><span class="rk">${rank}</span><span class="st">${sym}</span></div>
         `;
-        const layer = card.querySelector(".pip-layer");
-        if (rank === "A") {
-          const p = document.createElement("div");
-          p.className = "pip ace-big";
-          p.style.left = "50%"; p.style.top = "50%"; p.textContent = sym;
-          layer.appendChild(p);
-        } else {
-          (PIP_POS[rank] || []).forEach(([x, y, flip]) => {
-            const p = document.createElement("div");
-            p.className = "pip" + (flip ? " flip" : "");
-            p.style.left = x + "%"; p.style.top = y + "%"; p.textContent = sym;
-            layer.appendChild(p);
-          });
-        }
         revealCard.appendChild(card);
       }
 

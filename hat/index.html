@@ -44,6 +44,36 @@
       z-index: 1;
     }
 
+    /* FROZEN SNAPSHOT CANVAS (freezes exact frame when shutter/tap pressed!) */
+    #snapCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 2;
+      display: none;
+      pointer-events: none;
+    }
+    #snapCanvas.show { display: block; }
+
+    /* Subtle white camera shutter flash */
+    .shutter-flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      z-index: 25;
+      pointer-events: none;
+    }
+    .shutter-flash.flash {
+      animation: flashPulse 0.24s ease-out forwards;
+    }
+    @keyframes flashPulse {
+      0% { opacity: 0.78; }
+      100% { opacity: 0; }
+    }
+
     /* Demo fallback showing real red Bicycle card back when camera is off/blocked */
     .cam-fallback {
       position: absolute;
@@ -544,6 +574,8 @@
     </div>
     <button class="cam-enable-btn" id="enableCamBtn" style="display:none;">📷 후면 카메라 켜기</button>
     <video id="camVideo" autoplay playsinline muted></video>
+    <canvas id="snapCanvas"></canvas>
+    <div class="shutter-flash" id="shutterFlash"></div>
 
     <div class="focus-guide" id="focusGuide"></div>
 
@@ -698,7 +730,7 @@
     <div class="modal-backdrop" id="secretModal">
       <div class="sheet">
         <div class="sheet-head">
-          <div class="sheet-title">🎩 카툰 모자 v4 설정</div>
+          <div class="sheet-title">🎩 카툰 모자 v5 설정</div>
           <button class="sheet-close" id="closeModalBtn">닫기</button>
         </div>
 
@@ -778,6 +810,8 @@
       let isPlaying = false;
 
       const video = document.getElementById("camVideo");
+      const snapCanvas = document.getElementById("snapCanvas");
+      const shutterFlash = document.getElementById("shutterFlash");
       const enableCamBtn = document.getElementById("enableCamBtn");
       const markerStage = document.getElementById("markerStage");
       const focusGuide = document.getElementById("focusGuide");
@@ -854,20 +888,52 @@
 
       function buzz(ms = 18) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch {} }
 
+      function freezeCurrentFrame() {
+        try {
+          if (!video.videoWidth || !video.videoHeight) return;
+          const vw = video.videoWidth;
+          const vh = video.videoHeight;
+          const cw = window.innerWidth;
+          const ch = window.innerHeight;
+          snapCanvas.width = cw * Math.min(window.devicePixelRatio || 1, 2);
+          snapCanvas.height = ch * Math.min(window.devicePixelRatio || 1, 2);
+          const ctx = snapCanvas.getContext("2d");
+          // object-fit: cover crop calculation so frozen photo matches live preview 1:1
+          const vRatio = vw / vh;
+          const cRatio = snapCanvas.width / snapCanvas.height;
+          let sx = 0, sy = 0, sw = vw, sh = vh;
+          if (vRatio > cRatio) {
+            sw = vh * cRatio;
+            sx = (vw - sw) / 2;
+          } else {
+            sh = vw / cRatio;
+            sy = (vh - sh) / 2;
+          }
+          ctx.drawImage(video, sx, sy, sw, sh, 0, 0, snapCanvas.width, snapCanvas.height);
+          snapCanvas.classList.add("show");
+          // Brief crisp shutter flash
+          shutterFlash.classList.remove("flash");
+          void shutterFlash.offsetWidth;
+          shutterFlash.classList.add("flash");
+        } catch {}
+      }
+
       function trigger() {
         if (isPlaying) { reset(); return; }
+        freezeCurrentFrame();
         renderRevealCard();
         isPlaying = true;
         focusGuide.classList.add("hidden");
         markerStage.classList.remove("play");
         void markerStage.offsetWidth;
         markerStage.classList.add("play");
-        buzz(20);
+        buzz(22);
         playSounds();
       }
 
       function reset() {
         isPlaying = false;
+        snapCanvas.classList.remove("show");
         markerStage.classList.remove("play");
         focusGuide.classList.remove("hidden");
         buzz(10);

@@ -151,27 +151,27 @@
       stroke: #ffffff;
     }
 
-    /* STAGE 1: Outer stage frame + scalloped curtains + tassels (0.0s ~ 1.3s) */
-    .marker-stage.play .s-frame { animation: drawInk 0.55s 0.00s ease-out forwards; }
-    .marker-stage.play .s-curtain-top { animation: drawInk 0.65s 0.35s ease-out forwards; }
-    .marker-stage.play .s-fringe { animation: drawInk 0.55s 0.72s ease-out forwards; }
-    .marker-stage.play .s-curtain-side { animation: drawInk 0.70s 0.90s ease-out forwards; }
+    /* STAGE 1: Outer stage frame + scalloped curtains + tassels (slower & deliberate: 0.0s ~ 2.4s) */
+    .marker-stage.play .s-frame { animation: drawInk 0.95s 0.00s ease-out forwards; }
+    .marker-stage.play .s-curtain-top { animation: drawInk 1.05s 0.60s ease-out forwards; }
+    .marker-stage.play .s-fringe { animation: drawInk 0.90s 1.25s ease-out forwards; }
+    .marker-stage.play .s-curtain-side { animation: drawInk 1.05s 1.65s ease-out forwards; }
 
-    /* STAGE 2: Stick-figure magician drawn inside the stage (1.3s ~ 2.1s) */
-    .marker-stage.play .s-head { animation: drawInk 0.35s 1.30s ease-out forwards; }
-    .marker-stage.play .s-face { animation: drawInk 0.28s 1.55s ease-out forwards; }
-    .marker-stage.play .s-body { animation: drawInk 0.38s 1.62s ease-out forwards; }
-    .marker-stage.play .s-legs { animation: drawInk 0.35s 1.78s ease-out forwards; }
-    .marker-stage.play .s-feet { animation: fadeIn 0.20s 1.98s ease-out forwards; }
-    .marker-stage.play .s-hat-draw { animation: fadeIn 0.25s 2.02s ease-out forwards; }
+    /* STAGE 2: Stick-figure magician drawn inside the stage (2.3s ~ 3.7s) */
+    .marker-stage.play .s-head { animation: drawInk 0.55s 2.35s ease-out forwards; }
+    .marker-stage.play .s-face { animation: drawInk 0.45s 2.80s ease-out forwards; }
+    .marker-stage.play .s-body { animation: drawInk 0.60s 2.95s ease-out forwards; }
+    .marker-stage.play .s-legs { animation: drawInk 0.55s 3.25s ease-out forwards; }
+    .marker-stage.play .s-feet { animation: fadeIn 0.30s 3.55s ease-out forwards; }
+    .marker-stage.play .s-hat-draw { animation: fadeIn 0.35s 3.62s ease-out forwards; }
 
-    /* STAGE 3: Magician waves & lifts his hat, turns it upside down! (2.3s ~ 3.4s) */
+    /* STAGE 3: Magician waves & lifts his hat, turns it upside down! (3.95s ~ 5.55s) */
     .hat-actor {
       transform-box: fill-box;
       transform-origin: 50% 80%;
     }
     .marker-stage.play .hat-actor {
-      animation: liftAndFlipHat 1.05s 2.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: liftAndFlipHat 1.55s 4.00s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .arm-right-actor {
@@ -179,7 +179,7 @@
       transform-origin: 260px 525px;
     }
     .marker-stage.play .arm-right-actor {
-      animation: waveArm 0.9s 2.25s ease-in-out forwards;
+      animation: waveArm 1.35s 3.90s ease-in-out forwards;
     }
 
     /* Sparks around the hat */
@@ -188,9 +188,9 @@
       transform-box: fill-box;
       transform-origin: center;
     }
-    .marker-stage.play .spark-1 { animation: sparkPop 0.65s 2.85s ease-out forwards; }
-    .marker-stage.play .spark-2 { animation: sparkPop 0.65s 2.95s ease-out forwards; }
-    .marker-stage.play .spark-3 { animation: sparkPop 0.65s 3.05s ease-out forwards; }
+    .marker-stage.play .spark-1 { animation: sparkPop 0.90s 4.85s ease-out forwards; }
+    .marker-stage.play .spark-2 { animation: sparkPop 0.90s 5.02s ease-out forwards; }
+    .marker-stage.play .spark-3 { animation: sparkPop 0.90s 5.18s ease-out forwards; }
 
     /* STAGE 4: Spectator's EXACT card pops right out of the magician's hat! (3.0s ~ ) */
     .hat-card-slot {
@@ -205,7 +205,7 @@
       z-index: 12;
     }
 
-    /* Hand-drawn Cartoon Reveal Card */
+    /* Hand-drawn Cartoon Reveal Card (100% transparent — pure sharpie ink over real card!) */
     .reveal-card {
       position: absolute;
       left: 50%;
@@ -214,11 +214,15 @@
       aspect-ratio: 520 / 728;
       transform: translateX(-50%) scale(0.68) rotate(-8deg);
       border-radius: 12px;
-      background: #fffdf7;
+      background: transparent;
       border: 4.5px solid #111111;
-      box-shadow: 5px 6px 0px #111111;
+      box-shadow: none;
       overflow: hidden;
       opacity: 0;
+    }
+
+    .reveal-card.white-mode {
+      border-color: #ffffff;
     }
 
     .cartoon-card-face {
@@ -229,20 +233,25 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      background: transparent;
       font-family: "Comic Sans MS", "Chalkboard SE", "Marker Felt", "Noto Sans KR", cursive, sans-serif;
     }
 
-    .cartoon-card-face.red { color: #e0242f; }
+    .cartoon-card-face.red { color: #e0242f; text-shadow: 0 0 2px rgba(255,255,255,0.45); }
     .cartoon-card-face.black { color: #111111; }
+    .reveal-card.white-mode .cartoon-card-face { color: #ffffff; text-shadow: 0 1px 4px rgba(0,0,0,0.5); }
 
     /* Inner sketchy double border */
     .cartoon-card-face::before {
       content: "";
       position: absolute;
       inset: 5px;
-      border: 2px dashed rgba(17, 17, 17, 0.25);
+      border: 2px dashed rgba(17, 17, 17, 0.45);
       border-radius: 7px;
       pointer-events: none;
+    }
+    .reveal-card.white-mode .cartoon-card-face::before {
+      border-color: rgba(255, 255, 255, 0.55);
     }
 
     .c-corner {
@@ -283,7 +292,7 @@
     }
 
     .marker-stage.play .pop-rays {
-      animation: raysPop 0.75s 2.95s ease-out forwards;
+      animation: raysPop 1.05s 4.95s ease-out forwards;
     }
 
     @keyframes raysPop {
@@ -293,8 +302,8 @@
     }
 
     .marker-stage.play .reveal-card {
-      animation: cardPopOut 0.88s 3.00s cubic-bezier(0.22, 1.25, 0.36, 1) forwards,
-                 cardFloat 2.4s 3.92s ease-in-out infinite;
+      animation: cardPopOut 1.65s 4.95s cubic-bezier(0.22, 1.15, 0.36, 1) forwards,
+                 cardFloat 3.0s 6.65s ease-in-out infinite;
     }
 
     .reveal-card img {
@@ -689,7 +698,7 @@
     <div class="modal-backdrop" id="secretModal">
       <div class="sheet">
         <div class="sheet-head">
-          <div class="sheet-title">🎩 카툰 모자 v3 설정</div>
+          <div class="sheet-title">🎩 카툰 모자 v4 설정</div>
           <button class="sheet-close" id="closeModalBtn">닫기</button>
         </div>
 
@@ -788,6 +797,7 @@
         document.querySelectorAll(".ink, .ink-fill").forEach((el) => {
           el.classList.toggle("white-mode", inkMode === "white");
         });
+        revealCard.classList.toggle("white-mode", inkMode === "white");
       }
 
       function renderRevealCard() {
@@ -821,24 +831,24 @@
             const osc = audioCtx.createOscillator();
             const g = audioCtx.createGain();
             osc.type = "triangle";
-            osc.frequency.setValueAtTime(f, now + 2.85 + i * 0.08);
-            g.gain.setValueAtTime(0.001, now + 2.85 + i * 0.08);
-            g.gain.exponentialRampToValueAtTime(0.11, now + 2.89 + i * 0.08);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 3.22 + i * 0.08);
+            osc.frequency.setValueAtTime(f, now + 4.80 + i * 0.11);
+            g.gain.setValueAtTime(0.001, now + 4.80 + i * 0.11);
+            g.gain.exponentialRampToValueAtTime(0.11, now + 4.85 + i * 0.11);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 5.25 + i * 0.11);
             osc.connect(g); g.connect(audioCtx.destination);
-            osc.start(now + 2.85 + i * 0.08);
-            osc.stop(now + 3.25 + i * 0.08);
+            osc.start(now + 4.80 + i * 0.11);
+            osc.stop(now + 5.30 + i * 0.11);
           });
           // Pop!
           const p = audioCtx.createOscillator();
           const pg = audioCtx.createGain();
           p.type = "sine";
-          p.frequency.setValueAtTime(210, now + 3.0);
-          p.frequency.exponentialRampToValueAtTime(560, now + 3.12);
-          pg.gain.setValueAtTime(0.16, now + 3.0);
-          pg.gain.exponentialRampToValueAtTime(0.001, now + 3.22);
+          p.frequency.setValueAtTime(210, now + 5.05);
+          p.frequency.exponentialRampToValueAtTime(560, now + 5.20);
+          pg.gain.setValueAtTime(0.16, now + 5.05);
+          pg.gain.exponentialRampToValueAtTime(0.001, now + 5.35);
           p.connect(pg); pg.connect(audioCtx.destination);
-          p.start(now + 3.0); p.stop(now + 3.25);
+          p.start(now + 5.05); p.stop(now + 5.38);
         } catch {}
       }
 

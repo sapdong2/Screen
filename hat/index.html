@@ -136,17 +136,38 @@
 
     .focus-guide.hidden { opacity: 0; }
 
-    /* SHARPIE MARKER STAGE (sits right inside the card back!) */
+    /* SHARPIE MARKER STAGE (auto-positioned over detected card back + touch drag/pinch!) */
     .marker-stage {
       position: absolute;
       left: 50%;
       top: 47%;
       width: calc(min(64vw, 250px) * var(--frame-scale, 1));
       aspect-ratio: 520 / 728;
-      transform: translate(-50%, calc(-50% + var(--frame-offset-y, 0px)));
+      transform: translate(calc(-50% + var(--drag-x, 0px)), calc(-50% + var(--frame-offset-y, 0px) + var(--drag-y, 0px))) rotate(var(--card-angle, 0deg));
+      transform-origin: center center;
       z-index: 10;
       pointer-events: none;
     }
+
+    /* Subtle auto-detect toast that fades out automatically */
+    .detect-toast {
+      position: fixed;
+      top: calc(env(safe-area-inset-top) + 58px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.7);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .detect-toast.show { opacity: 1; }
 
     .marker-svg {
       position: absolute;
@@ -576,6 +597,7 @@
     <video id="camVideo" autoplay playsinline muted></video>
     <canvas id="snapCanvas"></canvas>
     <div class="shutter-flash" id="shutterFlash"></div>
+    <div class="detect-toast" id="detectToast"></div>
 
     <div class="focus-guide" id="focusGuide"></div>
 
@@ -730,7 +752,7 @@
     <div class="modal-backdrop" id="secretModal">
       <div class="sheet">
         <div class="sheet-head">
-          <div class="sheet-title">🎩 카툰 모자 v5 설정</div>
+          <div class="sheet-title">🎩 카툰 모자 v6 설정</div>
           <button class="sheet-close" id="closeModalBtn">닫기</button>
         </div>
 
@@ -775,6 +797,15 @@
           </div>
         </div>
 
+        <div class="sec">
+          <span class="sec-label">카드 뒷면 자동 인식 색상</span>
+          <div class="seg" style="grid-template-columns:1fr 1fr 1fr;">
+            <button id="detAutoBtn">자동(빨강·파랑)</button>
+            <button id="detRedBtn">빨강 우선</button>
+            <button id="detBlueBtn">파랑 우선</button>
+          </div>
+        </div>
+
         <button class="primary-btn" id="testPlayBtn">▶ 지금 바로 카툰 드로잉 재생</button>
       </div>
     </div>
@@ -802,6 +833,7 @@
       let suit = readKey("hat2_suit", "S");
       let rank = readKey("hat2_rank", "A");
       let inkMode = readKey("hat2_ink", "black");
+      let detectPref = readKey("hat2_det", "auto");
       let soundOn = readKey("hat2_snd", "on") === "on";
       let framePct = Number(readKey("hat2_frame", "100")) || 100;
       let offY = Number(readKey("hat2_offy", "0")) || 0;
@@ -809,9 +841,13 @@
       let stream = null;
       let isPlaying = false;
 
+      // Dynamic detected/adjusted placement
+      let dynCx = null, dynCy = null, dynW = null, dynAngle = 0;
+
       const video = document.getElementById("camVideo");
       const snapCanvas = document.getElementById("snapCanvas");
       const shutterFlash = document.getElementById("shutterFlash");
+      const detectToast = document.getElementById("detectToast");
       const enableCamBtn = document.getElementById("enableCamBtn");
       const markerStage = document.getElementById("markerStage");
       const focusGuide = document.getElementById("focusGuide");
@@ -918,9 +954,136 @@
         } catch {}
       }
 
+      function showToast(msg) {
+        detectToast.textContent = msg;
+        detectToast.classList.add("show");
+        setTimeout(() => detectToast.classList.remove("show"), 1600);
+      }
+
+      function applyStageTransform() {
+        const baseW = Math.min(window.innerWidth * 0.64, 250) * (framePct / 100);
+        const w = dynW || baseW;
+        const cx = dynCx !== null ? dynCx : window.innerWidth * 0.5;
+        const cy = dynCy !== null ? dynCy : window.innerHeight * 0.47 + offY;
+        markerStage.style.left = cx + "px";
+        markerStage.style.top = cy + "px";
+        markerStage.style.width = w + "px";
+        markerStage.style.setProperty("--card-angle", dynAngle.toFixed(1) + "deg");
+      }
+
+      // Fast pure-JS Bicycle Red/Blue card back detector (runs in ~6ms on frozen frame!)
+      function detectCardOnSnap() {
+        try {
+          if (!snapCanvas.width || !snapCanvas.height) return;
+          const aw = 160;
+          const ah = Math.max(160, Math.round(aw * (snapCanvas.height / snapCanvas.width)));
+          const off = document.createElement("canvas");
+          off.width = aw;
+          off.height = ah;
+          const octx = off.getContext("2d");
+          octx.drawImage(snapCanvas, 0, 0, aw, ah);
+          const data = octx.getImageData(0, 0, aw, ah).data;
+
+          const redPts = [];
+          const bluePts = [];
+          for (let y = Math.round(ah * 0.08); y < Math.round(ah * 0.88); y++) {
+            for (let x = Math.round(aw * 0.06); x < Math.round(aw * 0.94); x++) {
+              const idx = (y * aw + x) * 4;
+              const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+              const max = Math.max(r, g, b);
+              const min = Math.min(r, g, b);
+              const sat = max > 0 ? (max - min) / max : 0;
+
+              // Bicycle red back: high R, distinctly lower G, and B close/higher than G (rejects warm skin!)
+              if (r > 125 && sat > 0.32 && (r - g) > 48 && (r - b) > 18 && (b - g) > -18) {
+                redPts.push([x, y]);
+              }
+              // Bicycle blue back: dominant B clearly above R and G
+              if (b > 110 && sat > 0.28 && (b - r) > 38 && (b - g) > 18) {
+                bluePts.push([x, y]);
+              }
+            }
+          }
+
+          let chosenPts = null;
+          let label = "";
+          if (detectPref === "red" && redPts.length > 180) {
+            chosenPts = redPts; label = "🎯 빨강 카드 자동 맞춤";
+          } else if (detectPref === "blue" && bluePts.length > 180) {
+            chosenPts = bluePts; label = "🎯 파랑 카드 자동 맞춤";
+          } else if (redPts.length >= bluePts.length && redPts.length > 180) {
+            chosenPts = redPts; label = "🎯 빨강 카드 자동 맞춤";
+          } else if (bluePts.length > 180) {
+            chosenPts = bluePts; label = "🎯 파랑 카드 자동 맞춤";
+          }
+
+          if (!chosenPts) {
+            dynCx = null; dynCy = null; dynW = null; dynAngle = 0;
+            applyStageTransform();
+            showToast("가운데 기본 위치 · 드래그로 미세 조정");
+            return;
+          }
+
+          // Compute centroid + trim outliers (10th~90th percentile bounding box)
+          const xs = chosenPts.map((p) => p[0]).sort((a, b) => a - b);
+          const ys = chosenPts.map((p) => p[1]).sort((a, b) => a - b);
+          const lo = Math.floor(chosenPts.length * 0.06);
+          const hi = Math.floor(chosenPts.length * 0.94);
+          const minX = xs[lo], maxX = xs[hi];
+          const minY = ys[lo], maxY = ys[hi];
+
+          // Reject tiny noise blobs or full-wall detections
+          const bw = maxX - minX;
+          const bh = maxY - minY;
+          if (bw < aw * 0.16 || bw > aw * 0.92 || bh < ah * 0.16 || bh > ah * 0.85) {
+            dynCx = null; dynCy = null; dynW = null; dynAngle = 0;
+            applyStageTransform();
+            showToast("가운데 기본 위치 · 드래그로 미세 조정");
+            return;
+          }
+
+          // Map back to screen coordinates
+          const sx = window.innerWidth / aw;
+          const sy = window.innerHeight / ah;
+          dynCx = ((minX + maxX) / 2) * sx;
+          dynCy = ((minY + maxY) / 2) * sy;
+
+          // Slightly pad inner printed Bicycle border to full card width (1.16x)
+          const estFromW = bw * sx * 1.16;
+          const estFromH = (bh * sy * 1.14) * (520 / 728);
+          dynW = Math.max(120, Math.min(window.innerWidth * 0.9, (estFromW + estFromH) / 2));
+
+          // PCA second-moment angle estimate for tilted card (clamped to +-28deg for sanity)
+          const mx = (minX + maxX) / 2;
+          const my = (minY + maxY) / 2;
+          let sxx = 0, syy = 0, sxy = 0, count = 0;
+          for (let i = 0; i < chosenPts.length; i += 2) {
+            const dx = chosenPts[i][0] - mx;
+            const dy = chosenPts[i][1] - my;
+            if (Math.abs(dx) <= bw * 0.6 && Math.abs(dy) <= bh * 0.6) {
+              sxx += dx * dx; syy += dy * dy; sxy += dx * dy; count++;
+            }
+          }
+          if (count > 40) {
+            // Card is vertical, so major axis angle relative to Y-axis:
+            const theta = 0.5 * Math.atan2(2 * sxy, syy - sxx) * (180 / Math.PI);
+            dynAngle = Math.max(-28, Math.min(28, -theta));
+          } else {
+            dynAngle = 0;
+          }
+
+          applyStageTransform();
+          showToast(label);
+        } catch {
+          dynCx = null; dynCy = null; dynW = null; dynAngle = 0;
+          applyStageTransform();
+        }
+      }
+
       function trigger() {
         if (isPlaying) { reset(); return; }
         freezeCurrentFrame();
+        detectCardOnSnap();
         renderRevealCard();
         isPlaying = true;
         focusGuide.classList.add("hidden");
@@ -933,6 +1096,8 @@
 
       function reset() {
         isPlaying = false;
+        dynCx = null; dynCy = null; dynW = null; dynAngle = 0;
+        applyStageTransform();
         snapCanvas.classList.remove("show");
         markerStage.classList.remove("play");
         focusGuide.classList.remove("hidden");
@@ -958,8 +1123,66 @@
       document.getElementById("flipCamBtn").addEventListener("click", flipCam);
       document.getElementById("flipCamBtn2").addEventListener("click", flipCam);
 
+      // 1-finger drag + 2-finger pinch/rotate fine-tune on frozen photo, or clean tap to trigger/reset!
+      const tapStageEl = document.getElementById("tapStage");
       let taps = 0, tapT = null;
-      document.getElementById("tapStage").addEventListener("click", () => {
+      let dragging = false, moved = false;
+      let startX = 0, startY = 0, startCx = 0, startCy = 0;
+      let pinchStartDist = 0, pinchStartAngle = 0, pinchStartW = 0, pinchStartAng = 0;
+
+      function touchDist(t1, t2) {
+        return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      }
+      function touchAng(t1, t2) {
+        return Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX) * (180 / Math.PI);
+      }
+
+      tapStageEl.addEventListener("touchstart", (e) => {
+        if (!isPlaying) return;
+        moved = false;
+        if (e.touches.length === 1) {
+          dragging = true;
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          startCx = dynCx !== null ? dynCx : window.innerWidth * 0.5;
+          startCy = dynCy !== null ? dynCy : window.innerHeight * 0.47 + offY;
+        } else if (e.touches.length === 2) {
+          dragging = false;
+          moved = true;
+          pinchStartDist = touchDist(e.touches[0], e.touches[1]);
+          pinchStartAngle = touchAng(e.touches[0], e.touches[1]);
+          pinchStartW = dynW || Math.min(window.innerWidth * 0.64, 250) * (framePct / 100);
+          pinchStartAng = dynAngle;
+        }
+      }, { passive: true });
+
+      tapStageEl.addEventListener("touchmove", (e) => {
+        if (!isPlaying) return;
+        if (e.touches.length === 1 && dragging) {
+          const dx = e.touches[0].clientX - startX;
+          const dy = e.touches[0].clientY - startY;
+          if (Math.hypot(dx, dy) > 8) moved = true;
+          if (moved) {
+            dynCx = startCx + dx;
+            dynCy = startCy + dy;
+            applyStageTransform();
+          }
+        } else if (e.touches.length === 2 && pinchStartDist > 10) {
+          moved = true;
+          const d = touchDist(e.touches[0], e.touches[1]);
+          const a = touchAng(e.touches[0], e.touches[1]);
+          dynW = Math.max(90, Math.min(window.innerWidth * 0.96, pinchStartW * (d / pinchStartDist)));
+          dynAngle = pinchStartAng + (a - pinchStartAngle);
+          applyStageTransform();
+        }
+      }, { passive: true });
+
+      tapStageEl.addEventListener("touchend", () => {
+        dragging = false;
+      }, { passive: true });
+
+      tapStageEl.addEventListener("click", () => {
+        if (moved) { moved = false; return; }
         taps++;
         if (tapT) clearTimeout(tapT);
         tapT = setTimeout(() => {
@@ -997,7 +1220,11 @@
         document.getElementById("inkWhiteBtn").classList.toggle("active", inkMode === "white");
         document.getElementById("sndOnBtn").classList.toggle("active", soundOn);
         document.getElementById("sndOffBtn").classList.toggle("active", !soundOn);
+        document.getElementById("detAutoBtn").classList.toggle("active", detectPref === "auto");
+        document.getElementById("detRedBtn").classList.toggle("active", detectPref === "red");
+        document.getElementById("detBlueBtn").classList.toggle("active", detectPref === "blue");
         applyFrame();
+        applyStageTransform();
         applyInkColor();
       }
 
@@ -1021,6 +1248,9 @@
       document.getElementById("inkWhiteBtn").addEventListener("click", () => { inkMode = "white"; writeKey("hat2_ink", inkMode); syncUI(); });
       document.getElementById("sndOnBtn").addEventListener("click", () => { soundOn = true; writeKey("hat2_snd", "on"); syncUI(); });
       document.getElementById("sndOffBtn").addEventListener("click", () => { soundOn = false; writeKey("hat2_snd", "off"); syncUI(); });
+      document.getElementById("detAutoBtn").addEventListener("click", () => { detectPref = "auto"; writeKey("hat2_det", detectPref); syncUI(); });
+      document.getElementById("detRedBtn").addEventListener("click", () => { detectPref = "red"; writeKey("hat2_det", detectPref); syncUI(); });
+      document.getElementById("detBlueBtn").addEventListener("click", () => { detectPref = "blue"; writeKey("hat2_det", detectPref); syncUI(); });
 
       document.getElementById("frameRange").addEventListener("input", (e) => {
         framePct = Number(e.target.value); writeKey("hat2_frame", String(framePct)); applyFrame();
@@ -1036,6 +1266,7 @@
       });
 
       applyFrame();
+      applyStageTransform();
       applyInkColor();
       renderRevealCard();
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) startCamera();

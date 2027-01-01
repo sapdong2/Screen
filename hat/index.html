@@ -74,32 +74,12 @@
       100% { opacity: 0; }
     }
 
-    /* Demo fallback showing real red Bicycle card back when camera is off/blocked */
+    /* Clean black fallback when camera is off/blocked (no demo card image!) */
     .cam-fallback {
       position: absolute;
       inset: 0;
       z-index: 0;
-      background: radial-gradient(circle at 50% 45%, #2b2f38 0%, #111318 70%, #06070a 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .demo-card-back {
-      position: relative;
-      width: calc(min(64vw, 250px) * var(--frame-scale, 1));
-      aspect-ratio: 520 / 728;
-      border-radius: 14px;
-      overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
-      transform: translateY(var(--frame-offset-y, 0px));
-    }
-
-    .demo-card-back img {
-      width: 100%;
-      height: 100%;
-      display: block;
-      object-fit: cover;
+      background: #0b0b0e;
     }
 
     .cam-enable-btn {
@@ -119,7 +99,7 @@
       backdrop-filter: blur(8px);
     }
 
-    /* Subtle viewfinder guide aligned to real card back inner border */
+    /* Crisp viewfinder guide with corner ticks aligned to card back */
     .focus-guide {
       position: absolute;
       left: 50%;
@@ -128,13 +108,38 @@
       aspect-ratio: 520 / 728;
       transform: translate(-50%, calc(-50% + var(--frame-offset-y, 0px)));
       border-radius: 14px;
-      border: 1.5px dashed rgba(255, 255, 255, 0.28);
+      border: 1.5px solid rgba(255, 255, 255, 0.36);
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
       z-index: 5;
       pointer-events: none;
       transition: opacity 0.25s ease;
     }
 
+    .focus-guide::before,
+    .focus-guide::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 14px;
+      pointer-events: none;
+      border: 3px solid transparent;
+      background:
+        linear-gradient(#fff, #fff) top left / 22px 3px no-repeat,
+        linear-gradient(#fff, #fff) top left / 3px 22px no-repeat,
+        linear-gradient(#fff, #fff) top right / 22px 3px no-repeat,
+        linear-gradient(#fff, #fff) top right / 3px 22px no-repeat,
+        linear-gradient(#fff, #fff) bottom left / 22px 3px no-repeat,
+        linear-gradient(#fff, #fff) bottom left / 3px 22px no-repeat,
+        linear-gradient(#fff, #fff) bottom right / 22px 3px no-repeat,
+        linear-gradient(#fff, #fff) bottom right / 3px 22px no-repeat;
+      opacity: 0.78;
+    }
+
     .focus-guide.hidden { opacity: 0; }
+
+    /* Optional background curtain (OFF by default in v8!) */
+    .stage-curtain-group { display: none; }
+    .marker-stage.with-curtain .stage-curtain-group { display: inline; }
 
     /* SHARPIE MARKER STAGE (auto-positioned over detected card back + touch drag/pinch!) */
     .marker-stage {
@@ -597,11 +602,7 @@
 </head>
 <body>
   <div class="app">
-    <div class="cam-fallback" id="camFallback">
-      <div class="demo-card-back">
-        <img src="../back-red.png" alt="Bicycle Red Back" />
-      </div>
-    </div>
+    <div class="cam-fallback" id="camFallback"></div>
     <button class="cam-enable-btn" id="enableCamBtn" style="display:none;">📷 후면 카메라 켜기</button>
     <video id="camVideo" autoplay playsinline muted></video>
     <canvas id="snapCanvas"></canvas>
@@ -628,46 +629,45 @@
         <div class="reveal-card" id="revealCard"></div>
       </div>
 
-      <!-- Sharpie black marker stage curtain + smiling stick-figure magician! -->
+      <!-- Sharpie black marker smiling stick-figure magician (curtain optional, OFF by default!) -->
       <svg class="marker-svg" viewBox="0 0 520 728" aria-hidden="true">
-        <!-- 1. Outer rectangular stage border drawn inside white card rim -->
-        <path class="ink s-frame" stroke-width="11"
-          d="M 52 94 L 468 94 L 468 618 M 52 94 L 52 618" />
+        <g class="stage-curtain-group">
+          <!-- 1. Outer rectangular stage border drawn inside white card rim -->
+          <path class="ink s-frame" stroke-width="11"
+            d="M 52 94 L 468 94 L 468 618 M 52 94 L 52 618" />
 
-        <!-- 2. Top scalloped theater curtains (matches user photo!) -->
-        <g class="ink s-curtain-top" stroke-width="10">
-          <!-- Left swag -->
-          <path d="M 54 118 Q 108 188 168 134" />
-          <path d="M 62 152 Q 112 204 162 156" />
-          <!-- Center swag -->
-          <path d="M 168 100 Q 260 226 352 100" />
-          <path d="M 184 128 Q 260 202 336 128" />
-          <path d="M 212 126 Q 260 176 308 126" />
-          <!-- Right swag -->
-          <path d="M 352 134 Q 412 188 466 118" />
-          <path d="M 358 156 Q 408 204 458 152" />
-        </g>
+          <!-- 2. Top scalloped theater curtains -->
+          <g class="ink s-curtain-top" stroke-width="10">
+            <path d="M 54 118 Q 108 188 168 134" />
+            <path d="M 62 152 Q 112 204 162 156" />
+            <path d="M 168 100 Q 260 226 352 100" />
+            <path d="M 184 128 Q 260 202 336 128" />
+            <path d="M 212 126 Q 260 176 308 126" />
+            <path d="M 352 134 Q 412 188 466 118" />
+            <path d="M 358 156 Q 408 204 458 152" />
+          </g>
 
-        <!-- 3. Straight hanging curtain valance & tassels -->
-        <g class="ink s-fringe" stroke-width="9">
-          <path d="M 102 252 Q 260 280 418 252" />
-          <line x1="128" y1="260" x2="128" y2="306" />
-          <line x1="154" y1="264" x2="154" y2="318" />
-          <line x1="180" y1="266" x2="180" y2="308" />
-          <line x1="208" y1="268" x2="208" y2="322" />
-          <line x1="236" y1="269" x2="236" y2="302" />
-          <line x1="264" y1="269" x2="264" y2="318" />
-          <line x1="292" y1="268" x2="292" y2="304" />
-          <line x1="320" y1="266" x2="320" y2="320" />
-          <line x1="348" y1="264" x2="348" y2="308" />
-          <line x1="376" y1="260" x2="376" y2="314" />
-          <line x1="400" y1="256" x2="400" y2="302" />
-        </g>
+          <!-- 3. Straight hanging curtain valance & tassels -->
+          <g class="ink s-fringe" stroke-width="9">
+            <path d="M 102 252 Q 260 280 418 252" />
+            <line x1="128" y1="260" x2="128" y2="306" />
+            <line x1="154" y1="264" x2="154" y2="318" />
+            <line x1="180" y1="266" x2="180" y2="308" />
+            <line x1="208" y1="268" x2="208" y2="322" />
+            <line x1="236" y1="269" x2="236" y2="302" />
+            <line x1="264" y1="269" x2="264" y2="318" />
+            <line x1="292" y1="268" x2="292" y2="304" />
+            <line x1="320" y1="266" x2="320" y2="320" />
+            <line x1="348" y1="264" x2="348" y2="308" />
+            <line x1="376" y1="260" x2="376" y2="314" />
+            <line x1="400" y1="256" x2="400" y2="302" />
+          </g>
 
-        <!-- 4. Side draped curtains -->
-        <g class="ink s-curtain-side" stroke-width="10">
-          <path d="M 52 340 C 122 332, 136 392, 128 430 C 148 446, 134 494, 118 524 L 54 618" />
-          <path d="M 468 340 C 398 332, 384 392, 392 430 C 372 446, 386 494, 402 524 L 466 618" />
+          <!-- 4. Side draped curtains -->
+          <g class="ink s-curtain-side" stroke-width="10">
+            <path d="M 52 340 C 122 332, 136 392, 128 430 C 148 446, 134 494, 118 524 L 54 618" />
+            <path d="M 468 340 C 398 332, 384 392, 392 430 C 372 446, 386 494, 402 524 L 466 618" />
+          </g>
         </g>
 
         <!-- 5. Cute Smiling Stick-Figure Magician! -->
@@ -761,7 +761,7 @@
     <div class="modal-backdrop" id="secretModal">
       <div class="sheet">
         <div class="sheet-head">
-          <div class="sheet-title">🎩 카툰 모자 v7 설정</div>
+          <div class="sheet-title">🎩 카툰 모자 v8 설정</div>
           <button class="sheet-close" id="closeModalBtn">닫기</button>
         </div>
 
@@ -807,6 +807,14 @@
         </div>
 
         <div class="sec">
+          <span class="sec-label">배경 무대 커튼 그림</span>
+          <div class="seg two">
+            <button id="curtainOffBtn">숨기기 (기본 · 깔끔)</button>
+            <button id="curtainOnBtn">보이기</button>
+          </div>
+        </div>
+
+        <div class="sec">
           <span class="sec-label">카드 뒷면 자동 인식 색상</span>
           <div class="seg" style="grid-template-columns:1fr 1fr 1fr;">
             <button id="detAutoBtn">자동(빨강·파랑)</button>
@@ -842,6 +850,7 @@
       let suit = readKey("hat2_suit", "S");
       let rank = readKey("hat2_rank", "A");
       let inkMode = readKey("hat2_ink", "black");
+      let curtainOn = readKey("hat2_curtain", "off") === "on";
       let detectPref = readKey("hat2_det", "auto");
       let soundOn = readKey("hat2_snd", "on") === "on";
       let framePct = Number(readKey("hat2_frame", "100")) || 100;
@@ -877,6 +886,7 @@
           el.classList.toggle("white-mode", inkMode === "white");
         });
         revealCard.classList.toggle("white-mode", inkMode === "white");
+        markerStage.classList.toggle("with-curtain", curtainOn);
       }
 
       function renderRevealCard() {
@@ -980,12 +990,104 @@
         markerStage.style.setProperty("--card-angle", dynAngle.toFixed(1) + "deg");
       }
 
-      // Fast pure-JS Bicycle Red/Blue card back detector (runs in ~6ms on frozen frame!)
+      // v8 Smart Connected-Component Card Back Detector (HSV + blob scoring + PCA angle)
+      function rgbToHsv(r, g, b) {
+        const rn = r / 255, gn = g / 255, bn = b / 255;
+        const max = Math.max(rn, gn, bn);
+        const min = Math.min(rn, gn, bn);
+        const d = max - min;
+        let h = 0;
+        if (d > 0) {
+          if (max === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) * 60;
+          else if (max === gn) h = ((bn - rn) / d + 2) * 60;
+          else h = ((rn - gn) / d + 4) * 60;
+        }
+        const s = max === 0 ? 0 : d / max;
+        return [h, s, max];
+      }
+
+      function findBestCardBlob(mask, aw, ah, label) {
+        const visited = new Uint8Array(aw * ah);
+        const totalArea = aw * ah;
+        const minBlobArea = Math.round(totalArea * 0.035);
+        const maxBlobArea = Math.round(totalArea * 0.72);
+        const cxRef = aw * 0.5;
+        const cyRef = ah * 0.47;
+
+        let best = null;
+        let bestScore = 0;
+        const stack = [];
+
+        for (let y = 0; y < ah; y++) {
+          for (let x = 0; x < aw; x++) {
+            const p = y * aw + x;
+            if (!mask[p] || visited[p]) continue;
+
+            // Iterative flood fill (4-neighbor)
+            let count = 0;
+            let sumX = 0, sumY = 0;
+            let minX = x, maxX = x, minY = y, maxY = y;
+            stack.length = 0;
+            stack.push(p);
+            visited[p] = 1;
+            const pts = [];
+
+            while (stack.length) {
+              const cur = stack.pop();
+              const cy = (cur / aw) | 0;
+              const cx = cur - cy * aw;
+              count++;
+              sumX += cx;
+              sumY += cy;
+              if (cx < minX) minX = cx;
+              if (cx > maxX) maxX = cx;
+              if (cy < minY) minY = cy;
+              if (cy > maxY) maxY = cy;
+              if ((count & 3) === 0) pts.push([cx, cy]);
+
+              if (cx > 0 && mask[cur - 1] && !visited[cur - 1]) { visited[cur - 1] = 1; stack.push(cur - 1); }
+              if (cx + 1 < aw && mask[cur + 1] && !visited[cur + 1]) { visited[cur + 1] = 1; stack.push(cur + 1); }
+              if (cy > 0 && mask[cur - aw] && !visited[cur - aw]) { visited[cur - aw] = 1; stack.push(cur - aw); }
+              if (cy + 1 < ah && mask[cur + aw] && !visited[cur + aw]) { visited[cur + aw] = 1; stack.push(cur + aw); }
+            }
+
+            if (count < minBlobArea || count > maxBlobArea) continue;
+
+            const bw = maxX - minX + 1;
+            const bh = maxY - minY + 1;
+            if (bw < aw * 0.16 || bh < ah * 0.18) continue;
+
+            const boxArea = bw * bh;
+            const fillRatio = count / boxArea; // Card back is solid/filled (even with white lace lines!)
+            if (fillRatio < 0.34) continue;
+
+            const ratio = bw / bh; // Poker card ~0.71 (allow tilted 0.42~1.12)
+            if (ratio < 0.40 || ratio > 1.18) continue;
+
+            const mx = sumX / count;
+            const my = sumY / count;
+            const distNorm = Math.hypot((mx - cxRef) / aw, (my - cyRef) / ah);
+
+            // Score favors: solid rectangular shape, portrait poker aspect ratio, near center, decent size
+            const aspectScore = Math.max(0, 1 - Math.abs(ratio - 0.71) / 0.50);
+            const centerScore = Math.max(0.15, 1 - distNorm * 1.45);
+            const sizeScore = Math.min(1, count / (totalArea * 0.18));
+            const score = (fillRatio * 0.42 + aspectScore * 0.32 + sizeScore * 0.26) * centerScore;
+
+            if (score > bestScore) {
+              bestScore = score;
+              best = { label, count, mx, my, minX, maxX, minY, maxY, bw, bh, pts, score };
+            }
+          }
+        }
+        return best;
+      }
+
       function detectCardOnSnap() {
         try {
           if (!snapCanvas.width || !snapCanvas.height) return;
-          const aw = 160;
-          const ah = Math.max(160, Math.round(aw * (snapCanvas.height / snapCanvas.width)));
+          const aw = 120;
+          const ah = Math.max(120, Math.round(aw * (snapCanvas.height / snapCanvas.width)));
           const off = document.createElement("canvas");
           off.width = aw;
           off.height = ah;
@@ -993,96 +1095,74 @@
           octx.drawImage(snapCanvas, 0, 0, aw, ah);
           const data = octx.getImageData(0, 0, aw, ah).data;
 
-          const redPts = [];
-          const bluePts = [];
-          for (let y = Math.round(ah * 0.08); y < Math.round(ah * 0.88); y++) {
-            for (let x = Math.round(aw * 0.06); x < Math.round(aw * 0.94); x++) {
-              const idx = (y * aw + x) * 4;
-              const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-              const max = Math.max(r, g, b);
-              const min = Math.min(r, g, b);
-              const sat = max > 0 ? (max - min) / max : 0;
+          const redMask = new Uint8Array(aw * ah);
+          const blueMask = new Uint8Array(aw * ah);
 
-              // Bicycle red back: high R, distinctly lower G, and B close/higher than G (rejects warm skin!)
-              if (r > 125 && sat > 0.32 && (r - g) > 48 && (r - b) > 18 && (b - g) > -18) {
-                redPts.push([x, y]);
+          for (let y = Math.round(ah * 0.04); y < Math.round(ah * 0.92); y++) {
+            for (let x = Math.round(aw * 0.03); x < Math.round(aw * 0.97); x++) {
+              const p = y * aw + x;
+              const idx = p * 4;
+              const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+              const [h, s, v] = rgbToHsv(r, g, b);
+
+              // Red card back in HSV (hue near 0 or 360, strong saturation, rejects brown wood & orange skin!)
+              const isRedHue = h <= 16 || h >= 332;
+              if (isRedHue && s >= 0.38 && v >= 0.28 && (r - g) >= 36) {
+                redMask[p] = 1;
               }
-              // Bicycle blue back: dominant B clearly above R and G
-              if (b > 110 && sat > 0.28 && (b - r) > 38 && (b - g) > 18) {
-                bluePts.push([x, y]);
+              // Blue card back in HSV (cobalt/navy/royal blue)
+              if (h >= 192 && h <= 252 && s >= 0.32 && v >= 0.22 && (b - r) >= 24) {
+                blueMask[p] = 1;
               }
             }
           }
 
-          let chosenPts = null;
-          let label = "";
-          if (detectPref === "red" && redPts.length > 180) {
-            chosenPts = redPts; label = "🎯 빨강 카드 자동 맞춤";
-          } else if (detectPref === "blue" && bluePts.length > 180) {
-            chosenPts = bluePts; label = "🎯 파랑 카드 자동 맞춤";
-          } else if (redPts.length >= bluePts.length && redPts.length > 180) {
-            chosenPts = redPts; label = "🎯 빨강 카드 자동 맞춤";
-          } else if (bluePts.length > 180) {
-            chosenPts = bluePts; label = "🎯 파랑 카드 자동 맞춤";
+          let best = null;
+          if (detectPref === "red") {
+            best = findBestCardBlob(redMask, aw, ah, "🎯 빨강 카드 자동 맞춤");
+          } else if (detectPref === "blue") {
+            best = findBestCardBlob(blueMask, aw, ah, "🎯 파랑 카드 자동 맞춤");
+          } else {
+            const br = findBestCardBlob(redMask, aw, ah, "🎯 빨강 카드 자동 맞춤");
+            const bb = findBestCardBlob(blueMask, aw, ah, "🎯 파랑 카드 자동 맞춤");
+            if (br && bb) best = br.score >= bb.score ? br : bb;
+            else best = br || bb;
           }
 
-          if (!chosenPts) {
+          if (!best || best.score < 0.28) {
             dynCx = null; dynCy = null; dynW = null; dynAngle = 0;
             applyStageTransform();
-            showToast("가운데 기본 위치 · 드래그로 미세 조정");
-            return;
-          }
-
-          // Compute centroid + trim outliers (10th~90th percentile bounding box)
-          const xs = chosenPts.map((p) => p[0]).sort((a, b) => a - b);
-          const ys = chosenPts.map((p) => p[1]).sort((a, b) => a - b);
-          const lo = Math.floor(chosenPts.length * 0.06);
-          const hi = Math.floor(chosenPts.length * 0.94);
-          const minX = xs[lo], maxX = xs[hi];
-          const minY = ys[lo], maxY = ys[hi];
-
-          // Reject tiny noise blobs or full-wall detections
-          const bw = maxX - minX;
-          const bh = maxY - minY;
-          if (bw < aw * 0.16 || bw > aw * 0.92 || bh < ah * 0.16 || bh > ah * 0.85) {
-            dynCx = null; dynCy = null; dynW = null; dynAngle = 0;
-            applyStageTransform();
-            showToast("가운데 기본 위치 · 드래그로 미세 조정");
+            showToast("프레임 기본 위치 · 드래그로 미세 조정");
             return;
           }
 
           // Map back to screen coordinates
           const sx = window.innerWidth / aw;
           const sy = window.innerHeight / ah;
-          dynCx = ((minX + maxX) / 2) * sx;
-          dynCy = ((minY + maxY) / 2) * sy;
+          dynCx = best.mx * sx;
+          dynCy = best.my * sy;
 
-          // Slightly pad inner printed Bicycle border to full card width (1.16x)
-          const estFromW = bw * sx * 1.16;
-          const estFromH = (bh * sy * 1.14) * (520 / 728);
+          // Pad printed Bicycle ink border slightly to match full white rim
+          const estFromW = best.bw * sx * 1.15;
+          const estFromH = (best.bh * sy * 1.12) * (520 / 728);
           dynW = Math.max(120, Math.min(window.innerWidth * 0.9, (estFromW + estFromH) / 2));
 
-          // PCA second-moment angle estimate for tilted card (clamped to +-28deg for sanity)
-          const mx = (minX + maxX) / 2;
-          const my = (minY + maxY) / 2;
-          let sxx = 0, syy = 0, sxy = 0, count = 0;
-          for (let i = 0; i < chosenPts.length; i += 2) {
-            const dx = chosenPts[i][0] - mx;
-            const dy = chosenPts[i][1] - my;
-            if (Math.abs(dx) <= bw * 0.6 && Math.abs(dy) <= bh * 0.6) {
-              sxx += dx * dx; syy += dy * dy; sxy += dx * dy; count++;
-            }
+          // PCA second-moment tilt angle from the isolated card blob ONLY
+          let sxx = 0, syy = 0, sxy = 0;
+          for (let i = 0; i < best.pts.length; i++) {
+            const dx = best.pts[i][0] - best.mx;
+            const dy = best.pts[i][1] - best.my;
+            sxx += dx * dx; syy += dy * dy; sxy += dx * dy;
           }
-          if (count > 40) {
-            // Card is vertical, so major axis angle relative to Y-axis:
+          if (best.pts.length > 25) {
             const theta = 0.5 * Math.atan2(2 * sxy, syy - sxx) * (180 / Math.PI);
-            dynAngle = Math.max(-28, Math.min(28, -theta));
+            dynAngle = Math.max(-32, Math.min(32, -theta));
           } else {
             dynAngle = 0;
           }
 
           applyStageTransform();
-          showToast(label);
+          showToast(best.label);
         } catch {
           dynCx = null; dynCy = null; dynW = null; dynAngle = 0;
           applyStageTransform();
@@ -1227,6 +1307,8 @@
         document.querySelectorAll("#rankGrid button").forEach((b) => b.classList.toggle("active", b.dataset.rank === rank));
         document.getElementById("inkBlackBtn").classList.toggle("active", inkMode === "black");
         document.getElementById("inkWhiteBtn").classList.toggle("active", inkMode === "white");
+        document.getElementById("curtainOffBtn").classList.toggle("active", !curtainOn);
+        document.getElementById("curtainOnBtn").classList.toggle("active", curtainOn);
         document.getElementById("sndOnBtn").classList.toggle("active", soundOn);
         document.getElementById("sndOffBtn").classList.toggle("active", !soundOn);
         document.getElementById("detAutoBtn").classList.toggle("active", detectPref === "auto");
@@ -1255,6 +1337,8 @@
       }));
       document.getElementById("inkBlackBtn").addEventListener("click", () => { inkMode = "black"; writeKey("hat2_ink", inkMode); syncUI(); });
       document.getElementById("inkWhiteBtn").addEventListener("click", () => { inkMode = "white"; writeKey("hat2_ink", inkMode); syncUI(); });
+      document.getElementById("curtainOffBtn").addEventListener("click", () => { curtainOn = false; writeKey("hat2_curtain", "off"); syncUI(); });
+      document.getElementById("curtainOnBtn").addEventListener("click", () => { curtainOn = true; writeKey("hat2_curtain", "on"); syncUI(); });
       document.getElementById("sndOnBtn").addEventListener("click", () => { soundOn = true; writeKey("hat2_snd", "on"); syncUI(); });
       document.getElementById("sndOffBtn").addEventListener("click", () => { soundOn = false; writeKey("hat2_snd", "off"); syncUI(); });
       document.getElementById("detAutoBtn").addEventListener("click", () => { detectPref = "auto"; writeKey("hat2_det", detectPref); syncUI(); });

@@ -256,27 +256,27 @@
     .marker-stage.play .spark-2 { animation: sparkPop 0.90s 5.02s ease-out forwards; }
     .marker-stage.play .spark-3 { animation: sparkPop 0.90s 5.18s ease-out forwards; }
 
-    /* STAGE 4: Spectator's EXACT card pops right out inside the card frame ABOVE the curtain! (4.95s ~ ) */
+    /* STAGE 4: Spectator's EXACT card pops right out of the hat held in magician's RIGHT hand! */
     .hat-card-slot {
       position: absolute;
-      left: 50%;
-      top: 16%;
-      width: 78%;
-      height: 46%;
+      left: 72%;
+      top: 15%;
+      width: 56%;
+      height: 52%;
       transform: translateX(-50%);
       overflow: hidden;
       pointer-events: none;
       z-index: 20;
     }
 
-    /* Hand-drawn Cartoon Reveal Card (100% transparent — compact size fits neatly INSIDE the real card!) */
+    /* Hand-drawn Cartoon Reveal Card (100% transparent — pops cleanly out of right-hand hat!) */
     .reveal-card {
       position: absolute;
       left: 50%;
-      bottom: -180px;
-      width: calc(44% * var(--card-scale, 1));
+      bottom: -160px;
+      width: calc(64% * var(--card-scale, 1));
       aspect-ratio: 520 / 728;
-      transform: translateX(-50%) scale(0.72) rotate(-6deg);
+      transform: translateX(-50%) scale(0.68) rotate(-6deg);
       border-radius: 10px;
       background: transparent;
       border: 3.5px solid #111111;
@@ -343,13 +343,13 @@
     .c-center .big-rank { font-size: 20px; font-weight: 900; line-height: 1; margin-top: -1px; }
     .c-center .court-crown { font-size: 14px; margin-bottom: -2px; }
 
-    /* Comic pop rays behind revealed card */
+    /* Comic pop rays behind revealed card (above right-hand hat) */
     .pop-rays {
       position: absolute;
-      left: 50%;
+      left: 72%;
       top: 38%;
-      width: 150px;
-      height: 150px;
+      width: 120px;
+      height: 120px;
       transform: translate(-50%, -50%) scale(0.2);
       opacity: 0;
       pointer-events: none;
@@ -419,16 +419,16 @@
 
     @keyframes waveArm {
       0% { transform: rotate(0deg); }
-      35% { transform: rotate(-28deg); }
-      70% { transform: rotate(10deg); }
-      100% { transform: rotate(-16deg); }
+      35% { transform: rotate(-30deg); }
+      75% { transform: rotate(-22deg); }
+      100% { transform: rotate(-25deg); }
     }
 
     @keyframes liftAndFlipHat {
       0% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-      35% { transform: translate(6px, -68px) rotate(-18deg) scale(1.22); }
-      75% { transform: translate(2px, -42px) rotate(172deg) scale(1.38); }
-      100% { transform: translate(0px, -36px) rotate(180deg) scale(1.38); }
+      32% { transform: translate(42px, -54px) rotate(-14deg) scale(1.08); }
+      72% { transform: translate(112px, 56px) rotate(174deg) scale(1.18); }
+      100% { transform: translate(116px, 64px) rotate(180deg) scale(1.18); }
     }
 
     @keyframes sparkPop {
@@ -438,10 +438,10 @@
     }
 
     @keyframes cardPopOut {
-      0% { opacity: 0; bottom: -120px; transform: translateX(-50%) scale(0.65) rotate(-8deg); }
+      0% { opacity: 0; bottom: -110px; transform: translateX(-50%) scale(0.55) rotate(-8deg); }
       25% { opacity: 1; }
-      72% { opacity: 1; bottom: 26px; transform: translateX(-50%) scale(1.03) rotate(2deg); }
-      100% { opacity: 1; bottom: 20px; transform: translateX(-50%) scale(1) rotate(-1.5deg); }
+      72% { opacity: 1; bottom: 56px; transform: translateX(-50%) scale(1.03) rotate(3deg); }
+      100% { opacity: 1; bottom: 48px; transform: translateX(-50%) scale(1) rotate(-1.5deg); }
     }
 
     @keyframes cardFloat {
@@ -721,11 +721,11 @@
           </g>
         </g>
 
-        <!-- Cartoon sparkles around hat when card pops out -->
+        <!-- Cartoon sparkles around right-hand hat when card pops out -->
         <g fill="#ffd60a" stroke="#111" stroke-width="2.5">
-          <path class="spark spark-1" d="M 176 310 L 184 328 L 204 334 L 184 340 L 176 358 L 168 340 L 148 334 L 168 328 Z" />
-          <path class="spark spark-2" d="M 350 296 L 357 312 L 374 317 L 357 322 L 350 338 L 343 322 L 326 317 L 343 312 Z" />
-          <path class="spark spark-3" d="M 260 190 L 266 204 L 280 209 L 266 214 L 260 228 L 254 214 L 240 209 L 254 204 Z" />
+          <path class="spark spark-1" d="M 306 382 L 312 396 L 328 401 L 312 406 L 306 420 L 300 406 L 284 401 L 300 396 Z" />
+          <path class="spark spark-2" d="M 446 370 L 452 384 L 466 389 L 452 394 L 446 408 L 440 394 L 426 389 L 440 384 Z" />
+          <path class="spark spark-3" d="M 376 268 L 382 282 L 396 287 L 382 292 L 376 306 L 370 292 L 356 287 L 370 282 Z" />
         </g>
       </svg>
     </div>
@@ -761,7 +761,7 @@
     <div class="modal-backdrop" id="secretModal">
       <div class="sheet">
         <div class="sheet-head">
-          <div class="sheet-title">🎩 카툰 모자 v8 설정</div>
+          <div class="sheet-title">🎩 카툰 모자 v9 설정</div>
           <button class="sheet-close" id="closeModalBtn">닫기</button>
         </div>
 

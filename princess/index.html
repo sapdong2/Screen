@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0c3b2b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="카드 맞추기">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>카드 맞추기</title>
+  <style>
+    :root {
+      --felt-1: #165e45;
+      --felt-2: #0c3b2b;
+      --felt-3: #061f16;
+      --gold: #f0c96e;
+      --gold-deep: #c99733;
+      --ink: #f7f4eb;
+      --ink-dim: rgba(247, 244, 235, 0.72);
+      --card-bg: #fffdf8;
+      --card-edge: #e4decb;
+      --red: #c9182b;
+      --black: #17191c;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: radial-gradient(circle at 50% 28%, var(--felt-1) 0%, var(--felt-2) 55%, var(--felt-3) 100%);
+      color: var(--ink);
+      font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Noto Sans KR", sans-serif;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .app {
+      min-height: 100dvh;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: max(18px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: relative;
+    }
+
+    /* Subtle casino border line */
+    .app::before {
+      content: "";
+      position: fixed;
+      inset: 10px;
+      border: 1px solid rgba(240, 201, 110, 0.16);
+      border-radius: 22px;
+      pointer-events: none;
+    }
+
+    /* Top Header */
+    .header {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      padding-top: 6px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .title {
+      margin: 0;
+      font-family: Hahmlet, Pretendard, serif;
+      font-size: clamp(22px, 5.8vw, 28px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--gold);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: clamp(14px, 3.8vw, 16px);
+      line-height: 1.45;
+      color: var(--ink);
+      min-height: 2.8em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 6px;
+      transition: opacity 0.25s ease;
+    }
+
+    /* Hidden corner tap target for magician settings */
+    .secret-dot {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      right: 12px;
+      width: 44px;
+      height: 44px;
+      border: none;
+      background: transparent;
+      z-index: 20;
+      cursor: pointer;
+    }
+
+    /* Card Table Stage */
+    .stage {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 6px 0;
+      min-height: 330px;
+    }
+
+    .card-grid {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 2.8vw, 16px);
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .card-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: clamp(6px, 2vw, 12px);
+      align-items: center;
+    }
+
+    .card-row.three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      width: calc(75% + 2px);
+      margin: 0 auto;
+    }
+
+    .card {
+      width: 100%;
+      min-width: 0;
+      height: 0;
+      padding-bottom: 140%;
+      perspective: 900px;
+      position: relative;
+      opacity: 0;
+      transform: translateY(18px) scale(0.92);
+      transition: transform 0.45s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.38s ease;
+    }
+
+    .card.in {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .card.gather {
+      opacity: 0;
+      transform: translateY(0) scale(0.55) rotate(-8deg);
+      transition: transform 0.36s ease-in, opacity 0.3s ease-in;
+    }
+
+    .card-inner {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.25, 0.85, 0.32, 1.1);
+    }
+
+    .card.face-down .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face, .card-back {
+      position: absolute;
+      inset: 0;
+      border-radius: clamp(8px, 2vw, 12px);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.38), 0 2px 4px rgba(0, 0, 0, 0.28);
+    }
+
+    .card-face {
+      background: #ffffff;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: Georgia, "Bodoni Moda", "Times New Roman", serif;
+    }
+
+    .card-face.has-img {
+      padding: 0;
+      background: #ffffff;
+    }
+
+    .card-face img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      background: #ffffff;
+    }
+
+    .card-face.red { color: var(--red); }
+    .card-face.black { color: var(--black); }
+
+    .corner {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 0.9;
+      font-weight: 700;
+    }
+    .corner.tl { top: 4%; left: 6%; }
+    .corner.br { bottom: 4%; right: 6%; transform: rotate(180deg); }
+    .corner .rk { font-size: clamp(11px, 3vw, 15px); letter-spacing: -0.06em; }
+    .corner .st { font-size: clamp(8px, 2.2vw, 11px); margin-top: 1px; }
+
+    /* Authentic Bicycle Pip Layout for number cards & Aces */
+    .pip-field {
+      position: absolute;
+      inset: 14% 20%;
+    }
+    .pip {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-size: clamp(12px, 3.6vw, 18px);
+      line-height: 1;
+    }
+    .pip.flip { transform: translate(-50%, -50%) rotate(180deg); }
+    .pip.ace-big { font-size: clamp(28px, 8vw, 42px); }
+
+    /* Real Bicycle Rider Back */
+    .card-back {
+      transform: rotateY(180deg);
+      background: #ffffff;
+      border: 1px solid #d9d3c3;
+      padding: 0;
+    }
+    .card-back img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #ffffff;
+    }
+
+    /* Thinking / Mind-reading Overlay */
+    .reading-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.92);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .reading-overlay.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .ring-wrap {
+      width: 112px;
+      height: 112px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pulse-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid rgba(240, 201, 110, 0.7);
+      animation: ringExpand 1.3s ease-out infinite;
+    }
+
+    .pulse-ring.delay { animation-delay: 0.65s; }
+
+    .mini-back {
+      width: 58px;
+      height: 82px;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid #d9d3c3;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+      animation: floatCard 0.9s ease-in-out infinite alternate;
+      position: relative;
+    }
+    .mini-back img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #ffffff;
+    }
+
+    @keyframes ringExpand {
+      0% { transform: scale(0.75); opacity: 0.9; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+
+    @keyframes floatCard {
+      0% { transform: translateY(4px) rotate(-5deg); }
+      100% { transform: translateY(-6px) rotate(5deg); }
+    }
+
+    .reading-text {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gold);
+      text-align: center;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.45);
+    }
+
+    /* Footer Controls */
+    .footer {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 6px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .cta {
+      width: 100%;
+      max-width: 380px;
+      min-height: 54px;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #f5d681 0%, var(--gold-deep) 100%);
+      color: #1e1505;
+      font-family: Pretendard, sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transition: transform 0.12s ease, filter 0.12s ease, opacity 0.2s ease;
+    }
+
+    .cta:active { transform: scale(0.97); filter: brightness(0.95); }
+    .cta:disabled { opacity: 0.48; cursor: default; transform: none; }
+
+    .cta.secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--ink);
+      border: 1px solid rgba(240, 201, 110, 0.42);
+      box-shadow: none;
+    }
+
+    .hint-line {
+      font-size: 12px;
+      color: var(--ink-dim);
+      text-align: center;
+      min-height: 1.2em;
+    }
+
+    /* Hidden Magician Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .sheet {
+      width: 100%;
+      max-width: 460px;
+      background: #10251e;
+      border: 1px solid rgba(240, 201, 110, 0.35);
+      border-radius: 22px;
+      padding: 20px 18px 18px;
+      color: var(--ink);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .close-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.06);
+      color: var(--ink);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .opt-group { display: flex; flex-direction: column; gap: 8px; }
+    .opt-label { font-size: 13px; font-weight: 600; color: var(--ink-dim); }
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .seg.three { grid-template-columns: repeat(3, 1fr); }
+    .seg.two { grid-template-columns: repeat(2, 1fr); }
+
+    .seg button {
+      min-height: 42px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.05);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .seg button.active {
+      background: var(--gold);
+      color: #1e1505;
+      border-color: var(--gold);
+    }
+
+    .secret-note {
+      font-size: 12px;
+      line-height: 1.5;
+      color: rgba(247, 244, 235, 0.78);
+      background: rgba(0,0,0,0.28);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+  </style>
+</head>
+<body>
+  <button class="secret-dot" id="secretDot" aria-label="숨은 설정"></button>
+
+  <main class="app">
+    <header class="header">
+      <h1 class="title" id="appTitle">카드 맞추기</h1>
+      <p class="subtitle" id="subtitle">딱 한 장만 마음속으로 기억하세요.<br>손으로 누르지 않으셔도 됩니다.</p>
+    </header>
+
+    <section class="stage">
+      <div class="card-grid" id="cardGrid"></div>
+
+      <div class="reading-overlay" id="readingOverlay">
+        <div class="ring-wrap">
+          <div class="pulse-ring"></div>
+          <div class="pulse-ring delay"></div>
+          <div class="mini-back"><img src="cards/back-red.jpg" alt="카드 뒷면"></div>
+        </div>
+        <div class="reading-text" id="readingText">생각하신 카드를 읽는 중...</div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <button class="cta" id="actionBtn">기억했어요! 내 카드 빼기</button>
+      <div class="hint-line" id="hintLine">눈으로만 고르셔도 정확히 찾아낼 수 있어요.</div>
+    </footer>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="비밀 설정">
+      <div class="sheet-head">
+        <div class="sheet-title">비밀 설정</div>
+        <button class="close-btn" id="closeModal" aria-label="닫기">✕</button>
+      </div>
+
+      <div class="opt-group">
+        <div class="opt-label">카드 세트</div>
+        <div class="seg" id="setSeg">
+          <button data-val="auto">자동 교대</button>
+          <button data-val="0">세트 1</button>
+          <button data-val="1">세트 2</button>
+          <button data-val="2">세트 3</button>
+        </div>
+      </div>
+
+      <div class="opt-group">
+        <div class="opt-label">연출 시간</div>
+        <div class="seg three" id="speedSeg">
+          <button data-val="1200">빠르게</button>
+          <button data-val="2200">기본</button>
+          <button data-val="3400">여유롭게</button>
+        </div>
+      </div>
+
+      <div class="opt-group">
+        <div class="opt-label">진동 · 효과음</div>
+        <div class="seg two" id="fxSeg">
+          <button data-val="on">켜기</button>
+          <button data-val="off">끄기</button>
+        </div>
+      </div>
+
+      <div class="secret-note">
+        원리: 8장을 모두 비슷한 분위기의 다른 7장으로 바꿉니다 (겹치는 카드 0장). 관객은 어떤 카드를 생각해도 무조건 사라졌다고 느낍니다. 재연할 때는 자동 교대로 새 세트가 나옵니다.
+        <br>열기 방법: 제목을 0.6초 길게 누르거나 우측 상단 모서리를 3번 탭하세요.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SUIT_META = {
+        S: { sym: "♠", color: "black" },
+        H: { sym: "♥", color: "red" },
+        C: { sym: "♣", color: "black" },
+        D: { sym: "♦", color: "red" }
+      };
+
+      // 3 distinct Princess Card Trick sets — STRICT ZERO overlap between start (8) and reveal (7)!
+      const CARD_SETS = [
+        {
+          start: ["KS", "QH", "JC", "10D", "9S", "8H", "7C", "6D"],
+          reveal: ["KH", "QC", "JD", "10S", "9H", "8C", "7D"]
+        },
+        {
+          start: ["AS", "KD", "QS", "JH", "9C", "7S", "5H", "4D"],
+          reveal: ["AH", "KC", "QD", "JS", "9D", "7H", "5C"]
+        },
+        {
+          start: ["AC", "10H", "8S", "7D", "6H", "5S", "3C", "2D"],
+          reveal: ["AD", "10C", "8D", "7S", "6C", "5D", "3H"]
+        }
+      ];
+
+      function parseCard(code) {
+        const suit = code.slice(-1);
+        const rank = code.slice(0, -1);
+        const meta = SUIT_META[suit];
+        return { rank, suit, sym: meta.sym, color: meta.color };
+      }
+
+      // Preferences in localStorage (saved only on tap)
+      const prefSetMode = localStorage.getItem("princess_set_mode") || "auto";
+      const prefSpeed = Number(localStorage.getItem("princess_speed") || "2200");
+      const prefFx = localStorage.getItem("princess_fx") || "on";
+      let setMode = prefSetMode;
+      let speedMs = Number.isFinite(prefSpeed) ? prefSpeed : 2200;
+      let fxOn = prefFx !== "off";
+      let roundIdx = Number(sessionStorage.getItem("princess_round") || "0") % CARD_SETS.length;
+      let phase = "eight"; // "eight" | "reading" | "seven"
+      let timers = [];
+
+      const cardGrid = document.getElementById("cardGrid");
+      const subtitle = document.getElementById("subtitle");
+      const actionBtn = document.getElementById("actionBtn");
+      const hintLine = document.getElementById("hintLine");
+      const readingOverlay = document.getElementById("readingOverlay");
+      const readingText = document.getElementById("readingText");
+      const modalBackdrop = document.getElementById("modalBackdrop");
+
+      function clearTimers() {
+        timers.forEach((t) => clearTimeout(t));
+        timers = [];
+      }
+
+      function buzz(ms) {
+        if (fxOn && navigator.vibrate) {
+          try { navigator.vibrate(ms); } catch (e) {}
+        }
+      }
+
+      function playTone(freq, dur, vol, type) {
+        if (!fxOn) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        try {
+          const ctx = new AC();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(vol || 0.04, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + dur);
+          setTimeout(() => { try { ctx.close(); } catch (e) {} }, dur * 1000 + 80);
+        } catch (e) {}
+      }
+
+      function activeSetIndex() {
+        if (setMode === "auto") return roundIdx % CARD_SETS.length;
+        return Number(setMode) % CARD_SETS.length;
+      }
+
+      function cardImgPath(code) {
+        // Filenames use '0' for rank '10' (e.g. 10S -> 0S.jpg)
+        const rank = code.slice(0, -1);
+        const suit = code.slice(-1);
+        const fileRank = rank === "10" ? "0" : rank;
+        return "cards/" + fileRank + suit + ".jpg";
+      }
+
+      function buildCardEl(code) {
+        const c = parseCard(code);
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const inner = document.createElement("div");
+        inner.className = "card-inner";
+
+        const face = document.createElement("div");
+        face.className = "card-face has-img";
+        const img = document.createElement("img");
+        img.src = cardImgPath(code);
+        img.alt = c.rank + c.sym;
+        face.appendChild(img);
+
+        const back = document.createElement("div");
+        back.className = "card-back";
+        const bImg = document.createElement("img");
+        bImg.src = "cards/back-red.jpg";
+        bImg.alt = "카드 뒷면";
+        back.appendChild(bImg);
+
+        inner.appendChild(face);
+        inner.appendChild(back);
+        card.appendChild(inner);
+        return card;
+      }
+
+      function renderRows(cards, rowCounts) {
+        while (cardGrid.firstChild) cardGrid.removeChild(cardGrid.firstChild);
+        let idx = 0;
+        const els = [];
+        rowCounts.forEach((n) => {
+          const row = document.createElement("div");
+          row.className = "card-row" + (n === 3 ? " three" : "");
+          for (let i = 0; i < n && idx < cards.length; i++) {
+            const el = buildCardEl(cards[idx++]);
+            row.appendChild(el);
+            els.push(el);
+          }
+          cardGrid.appendChild(row);
+        });
+        return els;
+      }
+
+      function showEight() {
+        clearTimers();
+        phase = "eight";
+        readingOverlay.classList.remove("show");
+        cardGrid.style.opacity = "1";
+
+        const set = CARD_SETS[activeSetIndex()];
+        subtitle.textContent = "딱 한 장만 마음속으로 기억하세요.";
+        hintLine.textContent = "손으로 누르거나 말하지 않으셔도 됩니다.";
+        actionBtn.textContent = "기억했어요! 내 카드 빼기";
+        actionBtn.className = "cta";
+        actionBtn.disabled = false;
+
+        const els = renderRows(set.start, [4, 4]);
+        els.forEach((el, i) => {
+          timers.push(setTimeout(() => {
+            el.classList.add("in");
+          }, 55 * i + 20));
+        });
+      }
+
+      function runReveal() {
+        if (phase !== "eight") return;
+        clearTimers();
+        phase = "reading";
+        actionBtn.disabled = true;
+        actionBtn.textContent = "읽는 중...";
+        buzz(25);
+        playTone(420, 0.14, 0.04, "sine");
+
+        const currentCards = Array.from(cardGrid.querySelectorAll(".card"));
+        currentCards.forEach((el, i) => {
+          timers.push(setTimeout(() => {
+            el.classList.add("face-down");
+          }, i * 35));
+        });
+
+        timers.push(setTimeout(() => {
+          currentCards.forEach((el, i) => {
+            timers.push(setTimeout(() => el.classList.add("gather"), i * 25));
+          });
+        }, 420));
+
+        timers.push(setTimeout(() => {
+          readingText.textContent = "생각하신 카드를 읽는 중...";
+          readingOverlay.classList.add("show");
+        }, 620));
+
+        const midTime = Math.max(850, Math.round(speedMs * 0.56));
+        timers.push(setTimeout(() => {
+          readingText.textContent = "기억하신 카드 한 장만 빼는 중...";
+          buzz(18);
+          playTone(540, 0.12, 0.035, "triangle");
+        }, 620 + midTime * 0.65));
+
+        timers.push(setTimeout(() => {
+          showSeven();
+        }, 620 + speedMs));
+      }
+
+      function showSeven() {
+        clearTimers();
+        phase = "seven";
+        readingOverlay.classList.remove("show");
+        buzz([20, 40, 35]);
+        playTone(660, 0.22, 0.045, "triangle");
+
+        const set = CARD_SETS[activeSetIndex()];
+        subtitle.textContent = "생각하신 카드만 감쪽같이 사라졌어요!";
+        hintLine.textContent = "천천히 확인해 보세요. 진짜 없죠?";
+        actionBtn.textContent = "다시 하기";
+        actionBtn.className = "cta secondary";
+        actionBtn.disabled = false;
+
+        const els = renderRows(set.reveal, [4, 3]);
+        els.forEach((el, i) => {
+          timers.push(setTimeout(() => {
+            el.classList.add("in");
+          }, 70 * i + 40));
+        });
+      }
+
+      actionBtn.addEventListener("click", () => {
+        if (phase === "eight") {
+          runReveal();
+        } else if (phase === "seven") {
+          buzz(16);
+          if (setMode === "auto") {
+            roundIdx = (roundIdx + 1) % CARD_SETS.length;
+            sessionStorage.setItem("princess_round", String(roundIdx));
+          }
+          showEight();
+        }
+      });
+
+      // Hidden settings triggers: long-press title (0.6s) OR 3 quick taps on top-right corner
+      let pressTimer = null;
+      const appTitle = document.getElementById("appTitle");
+      appTitle.addEventListener("pointerdown", () => {
+        pressTimer = setTimeout(openSettings, 600);
+      });
+      ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => {
+        appTitle.addEventListener(ev, () => clearTimeout(pressTimer));
+      });
+
+      let dotTaps = 0;
+      let dotReset = null;
+      document.getElementById("secretDot").addEventListener("click", () => {
+        dotTaps++;
+        clearTimeout(dotReset);
+        dotReset = setTimeout(() => { dotTaps = 0; }, 900);
+        if (dotTaps >= 3) {
+          dotTaps = 0;
+          openSettings();
+        }
+      });
+
+      function syncSettingsUI() {
+        document.querySelectorAll("#setSeg button").forEach((b) => {
+          b.classList.toggle("active", b.dataset.val === setMode);
+        });
+        document.querySelectorAll("#speedSeg button").forEach((b) => {
+          b.classList.toggle("active", Number(b.dataset.val) === speedMs);
+        });
+        document.querySelectorAll("#fxSeg button").forEach((b) => {
+          b.classList.toggle("active", (b.dataset.val === "on") === fxOn);
+        });
+      }
+
+      function openSettings() {
+        buzz(22);
+        syncSettingsUI();
+        modalBackdrop.classList.add("open");
+      }
+
+      document.getElementById("closeModal").addEventListener("click", () => {
+        modalBackdrop.classList.remove("open");
+      });
+      modalBackdrop.addEventListener("click", (e) => {
+        if (e.target === modalBackdrop) modalBackdrop.classList.remove("open");
+      });
+
+      document.querySelectorAll("#setSeg button").forEach((b) => {
+        b.addEventListener("click", () => {
+          setMode = b.dataset.val;
+          localStorage.setItem("princess_set_mode", setMode);
+          syncSettingsUI();
+          showEight();
+        });
+      });
+
+      document.querySelectorAll("#speedSeg button").forEach((b) => {
+        b.addEventListener("click", () => {
+          speedMs = Number(b.dataset.val);
+          localStorage.setItem("princess_speed", String(speedMs));
+          syncSettingsUI();
+        });
+      });
+
+      document.querySelectorAll("#fxSeg button").forEach((b) => {
+        b.addEventListener("click", () => {
+          fxOn = b.dataset.val === "on";
+          localStorage.setItem("princess_fx", fxOn ? "on" : "off");
+          syncSettingsUI();
+        });
+      });
+
+      showEight();
+    })();
+  </script>
+</body>
+</html>
